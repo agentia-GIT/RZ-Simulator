@@ -4,6 +4,13 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 1.8.0
+- **Sauvegarde / restauration** : deux icônes à droite du mode sombre — disquette (sauvegarder la simulation en .json) et flèche (restaurer depuis un .json).
+- **Glisser-déposer d'un fichier .json** depuis l'explorateur de fichiers sur la page : la simulation s'ouvre (confirmation si une simulation est déjà en cours, refus des fichiers non .json).
+- **Mise à jour des fichiers locaux** : nouveaux scripts `Mettre-a-jour.bat` (Windows, PowerShell) et `mettre-a-jour.sh` (Linux / macOS). Ils comparent les versions, sauvegardent les fichiers actuels dans `_sauvegarde/`, téléchargent la version GitHub et remplacent les fichiers locaux. Le fichier `github.json` (dépôt, branche, jeton) n'est jamais écrasé ni publié (`.gitignore`).
+- **Dépôt GitHub privé** : menu À propos → « Connexion GitHub » (jeton d'accès personnel mémorisé dans le navigateur, bouton « Tester la connexion »). « Vérifier les mises à jour » utilise le jeton et affiche des messages clairs (dépôt privé, jeton refusé, limite de requêtes). Les scripts demandent le jeton une seule fois (chiffré DPAPI sous Windows, fichier 600 sous Linux/macOS).
+- Menu À propos : bouton « Mettre à jour les fichiers locaux » (mode d'emploi et lien vers le zip de la dernière version).
+
 ## 1.7.0
 - **Changer un objet de groupe** : en glissant un objet (ou une sélection) dans le cadre d'un autre groupe, il prend le nom de ce groupe. Le cadre d'accueil est mis en évidence pendant le déplacement ; un simple clic ne change rien.
 - **Borne Wi-Fi : adressage du LAN** : adresse IP de gestion (IP, masque, DNS, passerelles) modifiable via « Modifier les infos IP - LAN », affichée sur le libellé (LAN : …) et sauvegardée. La borne répond au ping (filaire et Wi-Fi) et reste un pont transparent même si son adresse est dans un autre réseau. Les anciens fichiers se chargent sans adresse.

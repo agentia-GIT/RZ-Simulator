@@ -73,16 +73,9 @@ function cancelDownload()
     removeBodyDiv('divbk');
 }
 
-function confirmUpload()
+// Lit un fichier JSON (ou « var x = {...}; ») et remplace la simulation courante.
+function loadNetworkFromFile(file)
 {
-    var fileinput = document.getElementById('uploaddata');
-    var file = fileinput.files[0];
-    if (!file)
-    {
-        // Aucun fichier choisi : on laisse la fenêtre ouverte
-        alert(_("Please choose a file first."));
-        return;
-    }
     var reader = new FileReader();
     reader.onload = function(filedata) {
         try
@@ -104,8 +97,114 @@ function confirmUpload()
         alert(_("The file could not be loaded: ") + (reader.error ? reader.error.name : ""));
     };
     reader.readAsText(file);
+}
+
+function confirmUpload()
+{
+    var fileinput = document.getElementById('uploaddata');
+    var file = fileinput.files[0];
+    if (!file)
+    {
+        // Aucun fichier choisi : on laisse la fenêtre ouverte
+        alert(_("Please choose a file first."));
+        return;
+    }
+    loadNetworkFromFile(file);
     uimanager.getWindow("divupload").dispose();
     removeBodyDiv('divbk');
+}
+
+// Glisser-déposer d'un fichier .json depuis le gestionnaire de fichiers sur la page : ouvre la simulation.
+// Seuls les glissements de fichiers externes sont pris en compte (ceux du menu n'utilisent pas dataTransfer).
+function installFileDrop()
+{
+    var depth = 0;
+
+    function hasFiles(e)
+    {
+        var t = e.dataTransfer ? e.dataTransfer.types : null;
+        if (!t)
+        {
+            return false;
+        }
+        for (var i = 0; i < t.length; i++)
+        {
+            if (t[i] === "Files")
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function showHint(on)
+    {
+        var el = document.getElementById("nsdropzone");
+        if (on && (el === null))
+        {
+            el = document.createElement("div");
+            el.id = "nsdropzone";
+            el.className = "ns-dropzone";
+            el.innerHTML = "<div>" + escapeHTML(_("Drop a .json file here to open it")) + "</div>";
+            document.body.appendChild(el);
+        }
+        else if (!on && (el !== null))
+        {
+            el.parentNode.removeChild(el);
+        }
+    }
+
+    document.addEventListener("dragenter", function(e) {
+        if (hasFiles(e))
+        {
+            e.preventDefault();
+            depth++;
+            showHint(true);
+        }
+    });
+    document.addEventListener("dragover", function(e) {
+        if (hasFiles(e))
+        {
+            // Sans preventDefault, le navigateur ouvrirait le fichier à la place du simulateur
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+        }
+    });
+    document.addEventListener("dragleave", function(e) {
+        if (hasFiles(e))
+        {
+            depth = Math.max(0, depth - 1);
+            if (depth === 0)
+            {
+                showHint(false);
+            }
+        }
+    });
+    document.addEventListener("drop", function(e) {
+        if (!hasFiles(e))
+        {
+            return;
+        }
+        e.preventDefault();
+        depth = 0;
+        showHint(false);
+        var files = e.dataTransfer.files;
+        if (!files || (files.length === 0))
+        {
+            return;
+        }
+        var file = files[0];
+        if (!/\.json$/i.test(file.name) && (file.type !== "application/json"))
+        {
+            alert(_("Only .json files can be opened.") + " (" + file.name + ")");
+            return;
+        }
+        if ((network.getElements().length > 0) && !window.confirm(_("Replace the current simulation with this file?") + "\n" + file.name))
+        {
+            return;
+        }
+        loadNetworkFromFile(file);
+    });
 }
 
 function createUploadDiv()
@@ -247,6 +346,8 @@ var UIManager = function()
         var about = mainmenu.addSection("About", "about");
         about.addInfo([["Network Simulator", "v" + NetworkSimulator.version], ["License:", "GPLv3"]]);
         about.addButton("Check for updates", 'checkForUpdates("ns_update_status");', "ns_update_status");
+        about.addButton("Update local files", 'openLocalUpdate();', "ns_localupdate_status");
+        about.addButton("GitHub connection", 'openGithubSettings();', "ns_github_status");
         _self.addMenu(mainmenu);
         // Menu épinglé lors d'une session précédente : on le rouvre
         if (mainmenu.loadPinned())

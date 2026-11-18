@@ -91,13 +91,20 @@ var DarkControls =
     }
 };
 
+// Fenêtre « Fichier » : sauvegarde (téléchargement .json) et restauration (ouverture d'un .json)
+var FileControls =
+{
+    fileWindow: null
+};
+
 var controlsLayoutBusy = false;
 function positionControlWindows()
 {
     var a = AnimationControls.controlsWindow;
     var z = ZoomControls.zoomWindow;
     var d = DarkControls.darkWindow;
-    if ((a === null) || (z === null) || (d === null) || controlsLayoutBusy || a.wasMoved() || z.wasMoved() || d.wasMoved())
+    var f = FileControls.fileWindow;
+    if ((a === null) || (z === null) || (d === null) || (f === null) || controlsLayoutBusy || a.wasMoved() || z.wasMoved() || d.wasMoved() || f.wasMoved())
     {
         return;
     }
@@ -108,13 +115,15 @@ function positionControlWindows()
         var sa = a.getSize();
         var sz = z.getSize();
         var sd = d.getSize();
-        var total = sa.w + GAP + sz.w + GAP + sd.w;
+        var sf = f.getSize();
+        var total = sa.w + GAP + sz.w + GAP + sd.w + GAP + sf.w;
         var inset = nsLeftInset();
         var left = Math.max(4 + inset, Math.round(inset + (document.documentElement.clientWidth - inset - total) / 2));
         var top = 64;
         a.setPos(left, top);
         z.setPos(left + sa.w + GAP, top);
         d.setPos(left + sa.w + GAP + sz.w + GAP, top);
+        f.setPos(left + sa.w + GAP + sz.w + GAP + sd.w + GAP, top);
     }
     finally
     {
@@ -154,12 +163,24 @@ function createControlsWindow()
     var dc = '<label class="ns-switch" title="' + _("Dark mode") + '"><input type="checkbox" id="darkswitch" role="switch" aria-label="' + _("Dark mode") + '" onchange="DarkControls.toggle(this.checked);"' + (NSTheme.dark ? ' checked' : '') + ' /><span class="ns-slider"></span></label>';
     d.setControls(dc);
 
+    // Sauvegarde / restauration : à droite du mode sombre
+    var f = new UIWindow("filewindow", "File", 90, 50, false, 1.0);
+    FileControls.fileWindow = f;
+    f.setFixed(true);
+    f.setCompact(true);
+    f.setMinWidth(0);
+    var fc = '<img id="ns_save_btn" src="img/v3i/save.svg" alt="' + _("Save") + '" title="' + _("Save the simulation to a file") + '" onclick="downloadClick();" />';
+    fc += '<img id="ns_restore_btn" src="img/v3i/upload.svg" alt="' + _("Restore") + '" title="' + _("Restore a simulation from a file") + '" onclick="uploadClick();" />';
+    f.setControls(fc);
+
     a.setLayoutHook(positionControlWindows);
     z.setLayoutHook(positionControlWindows);
     d.setLayoutHook(positionControlWindows);
+    f.setLayoutHook(positionControlWindows);
     a.render();
     z.render();
     d.render();
+    f.render();
     ZoomControls.refresh();
     positionControlWindows();
     window.addEventListener("resize", positionControlWindows);

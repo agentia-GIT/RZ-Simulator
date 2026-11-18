@@ -164,3 +164,7 @@ body.ns-dark .ns-menu a.ns-item.ns-active{color:#9fd8ff;}
 body.ns-dark .ns-meter{background:#101b25;}
 body.ns-dark table,body.ns-dark td,body.ns-dark th{border-color:var(--ns-grey-line);}
 body.ns-dark .ns-menu a.ns-item img{background:rgba(255,255,255,.92);}
+
+/* Glisser-déposer d'un fichier .json sur la page */
+.ns-dropzone{position:fixed;inset:0;z-index:2000;background:rgba(0,80,124,.45);display:flex;align-items:center;justify-content:center;pointer-events:none;}
+.ns-dropzone>div{border:3px dashed #fff;border-radius:14px;padding:34px 48px;color:#fff;font:700 1.35rem Manrope,sans-serif;background:rgba(0,80,124,.7);}

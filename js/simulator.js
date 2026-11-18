@@ -258,6 +258,7 @@ function simulator(imgs)
     }, {passive: false});
 
     createControlsWindow();
+    installFileDrop();
     multiselect.init();
 }
 
