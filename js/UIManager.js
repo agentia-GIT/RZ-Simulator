@@ -347,7 +347,6 @@ var UIManager = function()
         about.addInfo([["Network Simulator", "v" + NetworkSimulator.version], ["License:", "GPLv3"]]);
         about.addButton("Check for updates", 'checkForUpdates("ns_update_status");', "ns_update_status");
         about.addButton("Update local files", 'openLocalUpdate();', "ns_localupdate_status");
-        about.addButton("GitHub connection", 'openGithubSettings();', "ns_github_status");
         _self.addMenu(mainmenu);
         // Menu épinglé lors d'une session précédente : on le rouvre
         if (mainmenu.loadPinned())
@@ -491,8 +490,16 @@ var UIManager = function()
         var X = (event.clientX - bbox.left) * (canvas.width / bbox.width) / z;
         var Y = (event.clientY - bbox.top) * (canvas.height / bbox.height) / z;
         var hit = detectClick(X, Y);
-        if ((hit === null) || (state === STATE_CREATING_LINK))
+        if (state === STATE_CREATING_LINK)
         {
+            return;
+        }
+        if (hit === null)
+        {
+            // Zone vide : menu des actions sur tous les objets (DHCP, DNS)
+            event.preventDefault();
+            _self.deselectAll();
+            showCanvasMenu(event.clientX, event.clientY);
             return;
         }
         var obj = hit.getObject();

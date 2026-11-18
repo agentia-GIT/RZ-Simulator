@@ -95,8 +95,8 @@ var Network = function(imgs, context, w, h)
         needH = Math.ceil(needH / 200) * 200;
         var limit = Math.floor(MAX_CANVAS / zoom);
         return {
-            w: Math.min(limit, Math.max(Math.ceil(vw * dpr / zoom), needW)),
-            h: Math.min(limit, Math.max(Math.ceil(vh * dpr / zoom), needH))
+            w: Math.min(limit, Math.max(Math.floor(vw * dpr / zoom), needW)),
+            h: Math.min(limit, Math.max(Math.floor(vh * dpr / zoom), needH))
         };
     }
 
@@ -111,8 +111,11 @@ var Network = function(imgs, context, w, h)
         worldH = size.h;
         var dpr = window.devicePixelRatio || 1;
         var canvas = ctx.canvas;
-        canvas.width = Math.ceil(worldW * zoom);
-        canvas.height = Math.ceil(worldH * zoom);
+        // Arrondi « par défaut » : le canevas ne dépasse jamais la fenêtre de quelques fractions de pixel.
+        // (Avec un arrondi par excès, un ascenseur apparaissait, réduisait la fenêtre, puis disparaissait :
+        // la barre de défilement « tremblait » en boucle, surtout après un zoom.)
+        canvas.width = Math.max(1, Math.floor(worldW * zoom));
+        canvas.height = Math.max(1, Math.floor(worldH * zoom));
         canvas.style.width = (canvas.width / dpr) + "px";
         canvas.style.height = (canvas.height / dpr) + "px";
         W = canvas.width;
@@ -143,6 +146,7 @@ var Network = function(imgs, context, w, h)
         var cx = (getPageScrollX() + vw / 2) * dpr / zoom;
         var cy = (getPageScrollY() + vh / 2) * dpr / zoom;
         uimanager.hideMenus();
+        hideCanvasMenu();
         zoom = z;
         updateCanvasSize(true);
         window.scrollTo(cx * zoom / dpr - vw / 2, cy * zoom / dpr - vh / 2);

@@ -4,11 +4,18 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 1.9.0
+- **Ascenseurs qui tremblaient** (surtout après un zoom) : la zone de travail dépassait la fenêtre de quelques fractions de pixel (arrondi par excès), ce qui faisait apparaître puis disparaître les barres de défilement en boucle. Elle est maintenant arrondie par défaut ; vérifié à plusieurs tailles de fenêtre, densités d'écran (100 à 175 %) et niveaux de zoom.
+- **Outils dans l'en-tête** : animation, zoom, mode sombre et sauvegarde/restauration sont remontés dans la barre du titre (sans barre de titre propre), à droite du titre ; les nouveaux objets apparaissent sous l'en-tête.
+- **Clic droit dans une zone vide** : menu « Demande Infos DHCP » (tous les objets, l'un après l'autre) et « Résolution DNS » (nom de domaine demandé, tous les postes l'un après l'autre). Les objets en adresse IP fixe sont ignorés pour le DHCP ; la progression s'affiche en bas de l'écran.
+- **Connexion GitHub par jeton supprimée** (fenêtre, jeton, mentions dans l'interface). « Vérifier les mises à jour » redevient simple ; `Mettre-a-jour.bat` / `mettre-a-jour.sh` n'ont plus de jeton (dépôt lu dans `js/Globals.js`).
+- **Langue Euskara supprimée** (anglais, espagnol et français restent).
+
 ## 1.8.0
 - **Sauvegarde / restauration** : deux icônes à droite du mode sombre — disquette (sauvegarder la simulation en .json) et flèche (restaurer depuis un .json).
 - **Glisser-déposer d'un fichier .json** depuis l'explorateur de fichiers sur la page : la simulation s'ouvre (confirmation si une simulation est déjà en cours, refus des fichiers non .json).
-- **Mise à jour des fichiers locaux** : nouveaux scripts `Mettre-a-jour.bat` (Windows, PowerShell) et `mettre-a-jour.sh` (Linux / macOS). Ils comparent les versions, sauvegardent les fichiers actuels dans `_sauvegarde/`, téléchargent la version GitHub et remplacent les fichiers locaux. Le fichier `github.json` (dépôt, branche, jeton) n'est jamais écrasé ni publié (`.gitignore`).
-- **Dépôt GitHub privé** : menu À propos → « Connexion GitHub » (jeton d'accès personnel mémorisé dans le navigateur, bouton « Tester la connexion »). « Vérifier les mises à jour » utilise le jeton et affiche des messages clairs (dépôt privé, jeton refusé, limite de requêtes). Les scripts demandent le jeton une seule fois (chiffré DPAPI sous Windows, fichier 600 sous Linux/macOS).
+- **Mise à jour des fichiers locaux** : nouveaux scripts `Mettre-a-jour.bat` (Windows, PowerShell) et `mettre-a-jour.sh` (Linux / macOS). Ils comparent les versions, sauvegardent les fichiers actuels dans `_sauvegarde/`, téléchargent la nouvelle version et remplacent les fichiers locaux.
+- *(La connexion par jeton prévue en 1.8.0 a été retirée en 1.9.0.)*
 - Menu À propos : bouton « Mettre à jour les fichiers locaux » (mode d'emploi et lien vers le zip de la dernière version).
 
 ## 1.7.0

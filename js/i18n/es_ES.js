@@ -109,7 +109,7 @@ var es_ES ={
     "About": "Acerca de",
     "License:": "Licencia:",
     "Check for updates": "Buscar actualizaciones",
-    "GitHub link not configured yet.": "Enlace de GitHub aún no configurado.",
+    "Update link not configured yet.": "Enlace de actualización aún no configurado.",
     "Checking...": "Comprobando…",
     "New version available:": "Nueva versión disponible:",
     "You are up to date.": "Tienes la última versión.",

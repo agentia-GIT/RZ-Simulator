@@ -104,18 +104,15 @@ function getSpawnPoint()
     var bbox = canvas.getBoundingClientRect();
     // pixels de l'écran -> coordonnées de la zone de travail (densité d'écran et zoom)
     var scale = (canvas.width / bbox.width) / network.getZoom();
-    var win = AnimationControls.controlsWindow;
-    var startX = 380;
-    var startY = 70;
-    if (win !== null)
-    {
-        // La fenêtre d'animation est fixe à l'écran : on la convertit en position dans la zone visible
-        var pos = win.getPos();
-        startX = (pos.x - (bbox.left + getPageScrollX())) * scale - 90;
-        startY = (pos.y - (bbox.top + getPageScrollY())) * scale;
-    }
+    // Les objets apparaissent en haut à gauche de la zone visible, sous l'en-tête fixe
+    var HEADER_BOTTOM = 59;
+    var canvasLeft = bbox.left + getPageScrollX();
+    var canvasTop = bbox.top + getPageScrollY();
+    var startX = (getPageScrollX() + nsLeftInset() + 140 - canvasLeft) * scale;
+    var startY = (getPageScrollY() + HEADER_BOTTOM + 40 - canvasTop) * scale;
     startX = Math.max(10, startX);
     var STEP = 140;
+    var maxX = Math.max(startX + STEP, (getPageScrollX() + document.documentElement.clientWidth - 120 - canvasLeft) * scale);
     var x = startX;
     var y = startY;
     var others = network.getElements();
@@ -131,8 +128,9 @@ function getSpawnPoint()
         {
             break;
         }
-        x -= STEP;
-        if (x < 10)
+        // Occupé : on se décale vers la droite, puis on passe à la ligne suivante au bord de la zone visible
+        x += STEP;
+        if (x > maxX)
         {
             x = startX;
             y += 140;

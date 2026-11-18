@@ -98,32 +98,46 @@ var FileControls =
 };
 
 var controlsLayoutBusy = false;
+var HEADER_INNER_HEIGHT = 53; // hauteur utile de l'en-tête (56 px moins son filet inférieur)
+
+// Les quatre fenêtres de contrôle sont dans l'en-tête, à droite du titre, côte à côte et centrées.
 function positionControlWindows()
 {
-    var a = AnimationControls.controlsWindow;
-    var z = ZoomControls.zoomWindow;
-    var d = DarkControls.darkWindow;
-    var f = FileControls.fileWindow;
-    if ((a === null) || (z === null) || (d === null) || (f === null) || controlsLayoutBusy || a.wasMoved() || z.wasMoved() || d.wasMoved() || f.wasMoved())
+    var wins = [AnimationControls.controlsWindow, ZoomControls.zoomWindow, DarkControls.darkWindow, FileControls.fileWindow];
+    var k;
+    for (k = 0; k < wins.length; k++)
+    {
+        if ((wins[k] === null) || wins[k].wasMoved())
+        {
+            return;
+        }
+    }
+    if (controlsLayoutBusy)
     {
         return;
     }
     controlsLayoutBusy = true;
     try
     {
-        var GAP = 10;
-        var sa = a.getSize();
-        var sz = z.getSize();
-        var sd = d.getSize();
-        var sf = f.getSize();
-        var total = sa.w + GAP + sz.w + GAP + sd.w + GAP + sf.w;
-        var inset = nsLeftInset();
-        var left = Math.max(4 + inset, Math.round(inset + (document.documentElement.clientWidth - inset - total) / 2));
-        var top = 64;
-        a.setPos(left, top);
-        z.setPos(left + sa.w + GAP, top);
-        d.setPos(left + sa.w + GAP + sz.w + GAP, top);
-        f.setPos(left + sa.w + GAP + sz.w + GAP + sd.w + GAP, top);
+        var GAP = 8;
+        var sizes = wins.map(function(w) { return w.getSize(); });
+        var total = GAP * (wins.length - 1);
+        for (k = 0; k < sizes.length; k++)
+        {
+            total += sizes[k].w;
+        }
+        var vw = document.documentElement.clientWidth;
+        // Ne recouvre jamais le titre
+        var box = document.querySelector("#nsheader .ns-hd-box");
+        var minLeft = (box !== null) ? Math.round(box.getBoundingClientRect().right + 24) : 4;
+        var left = Math.round((vw - total) / 2);
+        left = Math.max(minLeft, Math.min(left, vw - 8 - total));
+        left = Math.max(minLeft, left);
+        for (k = 0; k < wins.length; k++)
+        {
+            wins[k].setPos(left, Math.max(2, Math.round((HEADER_INNER_HEIGHT - sizes[k].h) / 2)));
+            left += sizes[k].w + GAP;
+        }
     }
     finally
     {
@@ -181,6 +195,12 @@ function createControlsWindow()
     z.render();
     d.render();
     f.render();
+    // Dans l'en-tête : sans barre de titre (style plat), voir « .ns-inheader » dans theme.css
+    ["controlswindow", "zoomwindow", "darkwindow", "filewindow"].forEach(function(id)
+    {
+        var el = document.getElementById(id);
+        if (el !== null) { el.classList.add("ns-inheader"); }
+    });
     ZoomControls.refresh();
     positionControlWindows();
     window.addEventListener("resize", positionControlWindows);

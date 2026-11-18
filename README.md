@@ -1,9 +1,12 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 1.9 — outils dans l'en-tête, clic droit global DHCP/DNS, ascenseurs stables
+- Barre d'outils (animation, zoom, mode sombre, sauvegarde/restauration) dans l'en-tête ; clic droit dans une zone vide : *Demande Infos DHCP* et *Résolution DNS* sur tous les objets, l'un après l'autre.
+- Correction des ascenseurs qui tremblaient (arrondi de la zone de travail). Langue Euskara retirée.
+- Mise à jour des fichiers locaux : `Mettre-a-jour.bat` (Windows) ou `./mettre-a-jour.sh` (Linux/macOS) ; les fichiers actuels sont sauvegardés dans `_sauvegarde/` avant remplacement ; `-Force` / `--force` réinstalle la même version.
+
 ## Version 1.8 — sauvegarde/restauration, glisser-déposer .json, mise à jour des fichiers locaux
-- Icônes **sauvegarde** et **restauration** à côté du mode sombre ; un fichier `.json` peut aussi être **glissé-déposé** sur la page pour l'ouvrir.
-- **Mettre à jour les fichiers locaux** : `Mettre-a-jour.bat` (Windows) ou `./mettre-a-jour.sh` (Linux/macOS). Les fichiers actuels sont sauvegardés dans `_sauvegarde/` avant remplacement. `-Force` / `--force` réinstalle la même version.
-- **Dépôt privé** : créez un jeton « fine-grained » (Repository : le dépôt, permission *Contents : Read-only*). Il est demandé une fois par le script (`github.json`, ignoré par git) et peut être saisi dans **À propos → Connexion GitHub** pour « Vérifier les mises à jour ». `-ResetToken` / `--reset-token` change le jeton.
+- Icônes **sauvegarde** et **restauration** ; un fichier `.json` peut aussi être **glissé-déposé** sur la page pour l'ouvrir.
 
 ## Version 1.7 — groupes, adressage de la borne Wi-Fi, clic droit
 - Glisser un objet dans le cadre d'un autre groupe le fait changer de groupe.
@@ -70,7 +73,7 @@ Ouvrir `simulator.html` dans un navigateur (testé pour Firefox ; fonctionne aus
 Aucun serveur n'est nécessaire. Un exemple de réseau est fourni : `examples/data01.json`
 (menu ☰ → *Charger*).
 
-Langues : English, Español, Euskara et **Français** (menu ☰ → *Choisir la langue*).
+Langues : English, Español et **Français** (menu ☰ → *Choisir la langue*).
 La langue du navigateur est détectée au démarrage et le choix est mémorisé.
 
 ## Reconstruire le bundle (`dist/networksim.min.js`)
