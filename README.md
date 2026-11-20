@@ -1,5 +1,8 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.0.2 — marge haute, prise RJ45, sortie de groupe
+- Marge sous l'en-tête ; bouton prise RJ45 (créer un lien) sur le côté droit des objets ; clic droit maintenu pour sortir un objet d'un groupe (infobulle d'aide).
+
 ## Version 2.0.1 — groupes repliés sans espace perdu, pas de collisions
 - Un groupe replié (icône G) ne garde plus d'espace invisible ; au dépliage, les voisins s'écartent. Objets et groupes se poussent au lieu de se chevaucher.
 

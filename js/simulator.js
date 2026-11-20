@@ -182,6 +182,7 @@ function newElement(type, pos)
     {
         var d = network.getElement(id).getDrawable();
         d.setPosition(Math.max(0, pos.x - (d.getCenterX() - d.getX())), Math.max(0, pos.y - (d.getCenterY() - d.getY())));
+        network.clampToWorkArea([network.getElement(id)]);
         // Déposé sur d'autres objets ou groupes : ils sont poussés
         network.resolveCollisions([network.getElement(id)]);
     }

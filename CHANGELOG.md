@@ -4,6 +4,11 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.0.2
+- **Marge en haut de la zone de travail** : les objets et les noms de groupes ne peuvent plus passer sous l'en-tête (ils restaient inaccessibles). La marge s'applique au déplacement d'un objet, d'une sélection ou d'un groupe, à la création/dépôt d'un objet et à l'ouverture d'un fichier (le réseau est décalé d'un bloc si besoin). Relâcher le bouton au-dessus de l'en-tête termine maintenant correctement le déplacement.
+- **Prise RJ45** : un petit bouton en forme de prise RJ45 apparaît sur le côté droit d'un objet (survolé ou sélectionné). Il lance la création d'un lien, comme « Créer un lien » du menu.
+- **Sortir un objet d'un groupe** : clic droit maintenu sur l'objet puis déplacement à l'extérieur du groupe (relâché dans le cadre, il reste dans le groupe). Une infobulle l'indique au survol d'un objet appartenant à un groupe. Le clic droit simple ouvre toujours le menu de l'objet.
+
 ## 2.0.1
 - **Groupe replié : l'espace est libéré.** Seule l'icône G (avec son nom et son bouton « + ») occupe la zone de travail ; l'ancien cadre est libre. Un nouvel objet qui apparaît ou qu'on dépose dans cet espace reste visible et ne disparaît plus dans le groupe (on rejoint un groupe replié en déposant l'objet sur son icône G).
 - **Dépliage : la place est réorganisée.** Le groupe retrouve toute sa place et les objets ou groupes voisins sont poussés pour éviter tout chevauchement.

@@ -994,7 +994,61 @@ var Network = function(imgs, context, w, h)
     // ---------------------------------------------------------------------------------
     var UNIT_GAP = 16;       // espace minimal entre deux objets / groupes
     var MIN_X = 10;
-    var MIN_Y = 72;          // sous l'en-tête
+    var HEADER_PX = 56;      // hauteur de l'en-tête fixe (px écran)
+    var TOP_GAP_PX = 28;     // marge de confort sous l'en-tête (px écran)
+    var LABEL_H = 32;        // hauteur occupée par le nom d'un groupe au-dessus de son cadre
+
+    // Limite haute de la zone de travail (coordonnées du monde) : sous l'en-tête fixe, avec une marge,
+    // pour que les objets et les étiquettes restent toujours attrapables
+    function minY()
+    {
+        var c = document.getElementById("simcanvas");
+        var k = 1;
+        if (c)
+        {
+            var r = c.getBoundingClientRect();
+            k = (r.width > 0) ? (c.width / r.width) : 1;
+        }
+        return (HEADER_PX + TOP_GAP_PX) * k / zoom;
+    }
+    this.getTopLimit = minY;
+
+    // Décale l'ensemble donné (d'un bloc, sans le déformer) pour qu'il ne passe ni sous l'en-tête
+    // ni hors de la zone à gauche ; le nom des groupes est pris en compte
+    this.clampToWorkArea = function(hosts)
+    {
+        if (!hosts || (hosts.length === 0))
+        {
+            return false;
+        }
+        var top = 1e9;
+        var left = 1e9;
+        for (var i = 0; i < hosts.length; i++)
+        {
+            var b = hosts[i].getDrawable().getBounds(ctx);
+            var grouped = (hosts[i].getGroup() !== null);
+            top = Math.min(top, b.y - (grouped ? GROUP_PAD + LABEL_H : 0));
+            left = Math.min(left, b.x - (grouped ? GROUP_PAD : 0));
+        }
+        var dy = Math.max(0, minY() - top);
+        var dx = Math.max(0, MIN_X - left);
+        if ((dx === 0) && (dy === 0))
+        {
+            return false;
+        }
+        for (var j = 0; j < hosts.length; j++)
+        {
+            var d = hosts[j].getDrawable();
+            d.setPosition(d.getX() + dx, d.getY() + dy);
+        }
+        return true;
+    };
+
+    // À l'ouverture d'un réseau : tout est décalé d'un bloc si quelque chose dépasse sous l'en-tête
+    this.fitToWorkArea = function()
+    {
+        return _self.clampToWorkArea(_self.getElements());
+    };
 
     // « Unités » qui occupent la zone de travail : chaque objet isolé, chaque groupe déplié (cadre + nom)
     // et chaque groupe replié (icône G seulement)
@@ -1074,7 +1128,7 @@ var Network = function(imgs, context, w, h)
         for (var i = 0; i < options.length; i++)
         {
             var o = options[i];
-            if (b.rect.x + o.dx < MIN_X || b.rect.y + (o.dy || 0) < MIN_Y)
+            if (b.rect.x + o.dx < MIN_X || b.rect.y + (o.dy || 0) < minY())
             {
                 continue;
             }
@@ -1583,6 +1637,8 @@ var Network = function(imgs, context, w, h)
                 }
             }
         }
+        // Rien ne doit rester caché sous l'en-tête
+        _self.fitToWorkArea();
     };
     
     function loadv1(data) 

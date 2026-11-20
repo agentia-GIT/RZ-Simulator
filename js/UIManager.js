@@ -287,6 +287,19 @@ var UIManager = function()
     var move_Y = 0;
     var dragMoved = false;
 
+    // Prise RJ45 (créer un lien), infobulles et sortie d'un groupe au clic droit maintenu
+    var RJ_SIZE = 20;
+    var RJ_GAP = 5;
+    var hoverHost = null;
+    var rightDrag = null;
+    var suppressContext = false;
+    var rjDown = false;
+    var tipEl = null;
+    var tipTimer = null;
+    var tipText = null;
+    var tipX = 0;
+    var tipY = 0;
+
     function switchMainMenu(params)
     {
         if (mainmenu.getVisible())
@@ -425,13 +438,300 @@ var UIManager = function()
         this.addClickable(rect);
     };
 
+    function eventToWorld(event)
+    {
+        var cv = document.getElementById("simcanvas");
+        var bb = cv.getBoundingClientRect();
+        var zz = network.getZoom();
+        return {x: (event.clientX - bb.left) * (cv.width / bb.width) / zz, y: (event.clientY - bb.top) * (cv.height / bb.height) / zz};
+    }
+
+    function rjRect(host)
+    {
+        var r = host.getDrawable().getRect();
+        return {x: r.x + r.width + RJ_GAP, y: r.y + (r.height - RJ_SIZE) / 2, w: RJ_SIZE, h: RJ_SIZE};
+    }
+
+    // Équipements dont la prise RJ45 est affichée : le sélectionné et celui qui est survolé
+    function rjHosts()
+    {
+        var list = [];
+        if ((state === STATE_CREATING_LINK) || (state === STATE_ELEMENT_SELECTED_MOUSE_DOWN) || (rightDrag !== null))
+        {
+            return list;
+        }
+        var sel = network.getSelected();
+        if ((sel instanceof Host) && ((state === STATE_ELEMENT_SELECTED_MOUSE_UP) || (state === STATE_ELEMENT_MENU_VISIBLE)) && !network.isHostHidden(sel))
+        {
+            list.push(sel);
+        }
+        if ((hoverHost !== null) && (list.indexOf(hoverHost) < 0) && !network.isHostHidden(hoverHost))
+        {
+            list.push(hoverHost);
+        }
+        return list;
+    }
+
+    function rjHostAt(X, Y)
+    {
+        var list = rjHosts();
+        for (var i = 0; i < list.length; i++)
+        {
+            var r = rjRect(list[i]);
+            if ((X >= r.x - 2) && (X <= r.x + r.w + 2) && (Y >= r.y - 2) && (Y <= r.y + r.h + 2))
+            {
+                return list[i];
+            }
+        }
+        return null;
+    }
+
+    this.isOverRj45 = function(X, Y)
+    {
+        return rjHostAt(X, Y) !== null;
+    };
+
+    // Même action que « Créer un lien » du menu de l'objet
+    function startLinkFrom(host)
+    {
+        hideAllMenus();
+        if (multiselect !== null)
+        {
+            multiselect.clear();
+        }
+        if (network.getSelected() !== host)
+        {
+            var r = host.getDrawable().getRect();
+            _self.click(r.x + r.width / 2, r.y + r.height / 2);
+        }
+        if ((network.getSelected() === host) && ((state === STATE_ELEMENT_SELECTED_MOUSE_UP) || (state === STATE_ELEMENT_MENU_VISIBLE)))
+        {
+            dispatchEvent(-1, -1, ACTION_CREATE_LINK);
+        }
+    }
+
+    // ---- Infobulles
+    function hideTip()
+    {
+        if (tipTimer !== null)
+        {
+            clearTimeout(tipTimer);
+            tipTimer = null;
+        }
+        tipText = null;
+        if (tipEl !== null)
+        {
+            tipEl.style.display = "none";
+        }
+    }
+
+    function placeTip()
+    {
+        if (tipEl === null)
+        {
+            return;
+        }
+        var w = tipEl.offsetWidth;
+        var h = tipEl.offsetHeight;
+        var x = Math.min(tipX + 16, window.innerWidth - w - 8);
+        var y = tipY + 22;
+        if (y + h > window.innerHeight - 8)
+        {
+            y = tipY - h - 12;
+        }
+        tipEl.style.left = Math.max(4, x) + "px";
+        tipEl.style.top = Math.max(4, y) + "px";
+    }
+
+    function showTip()
+    {
+        tipTimer = null;
+        if (tipText === null)
+        {
+            return;
+        }
+        if (tipEl === null)
+        {
+            tipEl = document.createElement("div");
+            tipEl.setAttribute("class", "ns-tip");
+            document.body.appendChild(tipEl);
+        }
+        tipEl.textContent = tipText;
+        tipEl.style.display = "block";
+        placeTip();
+    }
+
+    function wantTip(text, event)
+    {
+        tipX = event.clientX;
+        tipY = event.clientY;
+        if (text === null)
+        {
+            if (tipText !== null) { hideTip(); }
+            return;
+        }
+        if (text === tipText)
+        {
+            if (tipEl !== null && tipEl.style.display === "block") { placeTip(); }
+            return;
+        }
+        hideTip();
+        tipText = text;
+        tipTimer = setTimeout(showTip, 450);
+    }
+
+    function updateHover(event, p)
+    {
+        var cv = document.getElementById("simcanvas");
+        if ((event.buttons !== 0) || (rightDrag !== null))
+        {
+            hoverHost = null;
+            cv.style.cursor = "";
+            wantTip(null, event);
+            return;
+        }
+        var keep = false;
+        if (hoverHost !== null)
+        {
+            var hr = hoverHost.getDrawable().getRect();
+            keep = (p.x >= hr.x - 2) && (p.x <= hr.x + hr.width + RJ_GAP + RJ_SIZE + 2) && (p.y >= hr.y - 2) && (p.y <= hr.y + hr.height + 2) && !network.isHostHidden(hoverHost);
+        }
+        if (!keep)
+        {
+            var hit = detectClick(p.x, p.y);
+            hoverHost = ((hit !== null) && (hit.getObject() instanceof Drawable)) ? hit.getObject().getOwner() : null;
+        }
+        var overRj = rjHostAt(p.x, p.y);
+        cv.style.cursor = (overRj !== null) ? "pointer" : "";
+        if (overRj !== null)
+        {
+            wantTip(_("Create Link"), event);
+        }
+        else if ((hoverHost !== null) && (hoverHost.getGroup() !== null) && (state !== STATE_CREATING_LINK))
+        {
+            wantTip(_("To take this object out of its group: hold the right mouse button and drag it outside the group"), event);
+        }
+        else
+        {
+            wantTip(null, event);
+        }
+    }
+
+    // ---- Clic droit maintenu : sortir un objet de son groupe
+    function rightDown(event)
+    {
+        rightDrag = null;
+        hideTip();
+        var p = eventToWorld(event);
+        var hit = detectClick(p.x, p.y);
+        if ((hit !== null) && (hit.getObject() instanceof Drawable))
+        {
+            var h = hit.getObject().getOwner();
+            if ((h.getGroup() !== null) && !network.isHostHidden(h))
+            {
+                var d = h.getDrawable();
+                rightDrag = {host: h, clientX: event.clientX, clientY: event.clientY, offX: p.x - d.getX(), offY: p.y - d.getY(), moved: false, pending: null};
+            }
+        }
+    }
+
+    function rightMove(event, p)
+    {
+        if ((event.buttons & 2) === 0)
+        {
+            rightDrag = null;
+            network.setDragging(null);
+            return false;
+        }
+        var dist = Math.abs(event.clientX - rightDrag.clientX) + Math.abs(event.clientY - rightDrag.clientY);
+        if (!rightDrag.moved && (dist < 6))
+        {
+            return true;
+        }
+        var h = rightDrag.host;
+        if (!rightDrag.moved)
+        {
+            rightDrag.moved = true;
+            if (multiselect !== null)
+            {
+                multiselect.clear();
+            }
+            _self.deselectAll();
+            // L'objet quitte son groupe dès qu'on le déplace ; s'il est relâché dans le cadre, il y retourne
+            h.setGroup(null);
+        }
+        h.getDrawable().setPosition(Math.max(0, p.x - rightDrag.offX), Math.max(0, p.y - rightDrag.offY));
+        network.clampToWorkArea([h]);
+        network.setDragging([h]);
+        return true;
+    }
+
+    function rightUp()
+    {
+        var rd = rightDrag;
+        rightDrag = null;
+        if (rd === null)
+        {
+            return;
+        }
+        if (rd.moved)
+        {
+            var h = rd.host;
+            network.setDragging(null);
+            network.dropIntoGroups([h]);
+            network.clampToWorkArea([h]);
+            network.resolveCollisions([h]);
+            if (rd.pending === null)
+            {
+                // Windows : le menu contextuel arrive après le relâchement ; on l'ignore
+                suppressContext = true;
+                setTimeout(function() { suppressContext = false; }, 400);
+            }
+        }
+        else if (rd.pending !== null)
+        {
+            openContextMenu(rd.pending);
+        }
+    }
+
+    window.addEventListener("mouseup", function(event)
+    {
+        if ((event.button === 2) && (rightDrag !== null))
+        {
+            rightUp();
+        }
+        // Bouton relâché hors du canevas (ex. au-dessus de l'en-tête) pendant le déplacement d'un objet :
+        // le déplacement doit se terminer, sinon l'objet resterait collé à la souris
+        if ((event.button === 0) && (state === STATE_ELEMENT_SELECTED_MOUSE_DOWN) && (event.target !== document.getElementById("simcanvas")))
+        {
+            var pw = eventToWorld(event);
+            dispatchEvent(pw.x, pw.y, ACTION_MOUSE_UP);
+        }
+    }, false);
+
     function mouseDownEvent(event)
     {
+        hideTip();
+        if (event.button === 2)
+        {
+            rightDown(event);
+            return;
+        }
         if (event.button !== 0)
         {
             return;
         }
         dragMoved = false;
+        rjDown = false;
+        var pw = eventToWorld(event);
+        var rjh = rjHostAt(pw.x, pw.y);
+        if (rjh !== null)
+        {
+            event.preventDefault();
+            rjDown = true;
+            startLinkFrom(rjh);
+            return;
+        }
         var canvas = document.getElementById("simcanvas");
         // THANK_YOU: http://www.informit.com/articles/article.aspx?p=1903884&seqNum=6
         var bbox = canvas.getBoundingClientRect();
@@ -446,6 +746,11 @@ var UIManager = function()
     {
         if (event.button !== 0)
         {
+            return;
+        }
+        if (rjDown)
+        {
+            rjDown = false;
             return;
         }
         var canvas = document.getElementById("simcanvas");
@@ -468,6 +773,11 @@ var UIManager = function()
         var canvas_y = (event.clientY - bbox.top) * (canvas.height / bbox.height) / z;
         move_X = canvas_x;
         move_Y = canvas_y;
+        if ((rightDrag !== null) && rightMove(event, {x: canvas_x, y: canvas_y}))
+        {
+            return;
+        }
+        updateHover(event, {x: canvas_x, y: canvas_y});
         // Pendant le déplacement d'un objet, on fait défiler la page quand on approche du bord de la fenêtre
         if (state === STATE_ELEMENT_SELECTED_MOUSE_DOWN)
         {
@@ -491,6 +801,24 @@ var UIManager = function()
     // Clic droit sur un équipement ou un lien : il est sélectionné et son menu (configuration et options)
     // s'ouvre à l'endroit du clic.
     function contextMenuEvent(event)
+    {
+        if (suppressContext)
+        {
+            event.preventDefault();
+            suppressContext = false;
+            return;
+        }
+        if ((rightDrag !== null) && ((event.buttons & 2) !== 0))
+        {
+            // Linux / Mac : le menu contextuel arrive dès l'appui ; on attend de voir si c'est un glissement
+            event.preventDefault();
+            rightDrag.pending = {clientX: event.clientX, clientY: event.clientY, preventDefault: function() {}};
+            return;
+        }
+        openContextMenu(event);
+    }
+
+    function openContextMenu(event)
     {
         var canvas = document.getElementById("simcanvas");
         var bbox = canvas.getBoundingClientRect();
@@ -760,6 +1088,8 @@ var UIManager = function()
                         break;
                     case ACTION_MOUSE_MOVE:
                         network.getSelected().getDrawable().setPosition(Math.max(0, X - click_offset_x), Math.max(0, Y - click_offset_y));
+                        // Jamais sous l'en-tête : l'objet et son étiquette restent attrapables
+                        network.clampToWorkArea([network.getSelected()]);
                         dragMoved = true;
                         network.setDragging([network.getSelected()]);
                         break;
@@ -814,6 +1144,10 @@ var UIManager = function()
                             // Nuevo estado
                             state = STATE_NEUTRAL;
                         }
+                        break;
+                    case ACTION_CREATE_LINK:
+                        hideAllMenus();
+                        state = STATE_CREATING_LINK;
                         break;
                 }
                 break;
@@ -1220,9 +1554,58 @@ var UIManager = function()
         }
     }
 
+    function roundRectPath(ctx, x, y, w, h, r)
+    {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    // Petit bouton « prise RJ45 » : démarre la création d'un lien
+    function renderRj45(ctx)
+    {
+        var list = rjHosts();
+        for (var i = 0; i < list.length; i++)
+        {
+            var r = rjRect(list[i]);
+            var hot = (move_X >= r.x) && (move_X <= r.x + r.w) && (move_Y >= r.y) && (move_Y <= r.y + r.h);
+            ctx.save();
+            roundRectPath(ctx, r.x, r.y, r.w, r.h, 5);
+            ctx.fillStyle = hot ? "#e3f3ff" : "rgba(255,255,255,0.95)";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = hot ? "#1b8bd9" : "#0f4c75";
+            ctx.stroke();
+            // Corps de la prise
+            var bx = r.x + 4;
+            var by = r.y + 5;
+            ctx.fillStyle = "#0f4c75";
+            ctx.fillRect(bx, by, 12, 11);
+            // Détrompeur (encoche du haut)
+            ctx.fillStyle = hot ? "#e3f3ff" : "#ffffff";
+            ctx.fillRect(bx + 3.5, by, 5, 3.5);
+            // Contacts dorés
+            ctx.fillStyle = "#f5b82e";
+            for (var k = 0; k < 6; k++)
+            {
+                ctx.fillRect(bx + 1.4 + k * 1.75, by + 5, 1.05, 4.5);
+            }
+            ctx.restore();
+        }
+    }
+
     this.render = function(ctx)
     {
         renderSelected(ctx);
+        renderRj45(ctx);
         renderCreatingLink(ctx);
     };
     

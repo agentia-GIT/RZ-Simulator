@@ -17,6 +17,7 @@ var es_ES ={
     "Delete element":"Eliminar",
     "Edit Name / Group":"Editar nombre/grupo",
     "Create Link":"Crear enlace",
+    "To take this object out of its group: hold the right mouse button and drag it outside the group":"Para sacar este objeto del grupo: mantén pulsado el botón derecho y arrástralo fuera del grupo",
     "Network diagnostics":"Diagnósticos de red",
     "Edit Gateways":"Editar gateways",
     "Edit IP Info - Interface 0":"Editar información IP - Interfaz 0",

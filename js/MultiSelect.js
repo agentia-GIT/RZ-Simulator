@@ -116,6 +116,11 @@ var MultiSelect = function()
             return;
         }
         var pt = toWorld(ev);
+        // Bouton « prise RJ45 » : géré par le gestionnaire d'interface
+        if (uimanager.isOverRj45(pt.x, pt.y))
+        {
+            return;
+        }
         var additive = ev.ctrlKey || ev.shiftKey || ev.metaKey;
         var hit = uimanager.hitTest(pt.x, pt.y);
         var host = hostAt(hit);
@@ -251,6 +256,8 @@ var MultiSelect = function()
             {
                 starts[j].h.getDrawable().setPosition(starts[j].x + dx, starts[j].y + dy);
             }
+            // Jamais sous l'en-tête (le nom des groupes est pris en compte), déplacement d'un bloc
+            network.clampToWorkArea(selection);
         }
         else if (mode === "band")
         {
