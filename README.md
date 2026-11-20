@@ -1,5 +1,11 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.0 — portable Wi-Fi, sous-menus, passerelle dans les infos IP, groupes repliables
+- Nouvel **ordinateur portable** (Wi-Fi uniquement) ; les ordinateurs et serveurs sont câblés uniquement (les anciens postes Wi-Fi deviennent des portables à l'ouverture).
+- Menu des objets organisé en sous-menus : Ordinateurs, Serveurs, Switchs, Routeurs, Wi-Fi, Imprimantes.
+- *Modifier les infos IP* (ordinateurs, portables, serveurs) : IP, masque, passerelle, DNS 1, DNS 2 ; « Modifier les passerelles » retiré de ces objets.
+- Bouton « − » sur l'étiquette d'un groupe : il se replie en une icône **G** (« + » ou double-clic pour le déplier).
+
 ## Version 1.9 — outils dans l'en-tête, clic droit global DHCP/DNS, ascenseurs stables
 - Barre d'outils (animation, zoom, mode sombre, sauvegarde/restauration) dans l'en-tête ; clic droit dans une zone vide : *Demande Infos DHCP* et *Résolution DNS* sur tous les objets, l'un après l'autre.
 - Correction des ascenseurs qui tremblaient (arrondi de la zone de travail). Langue Euskara retirée.

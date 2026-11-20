@@ -322,17 +322,25 @@ var UIManager = function()
 
         // Bibliothèque d'objets : équipements à ajouter au réseau
         var library = mainmenu.addSection("Object library", "library");
-        library.addEntry("img/v3i/computer.svg", "Add Host", 'newElement("host");', false, "host");
-        library.addEntry("img/v3i/server_dhcp.svg", "Add DHCP server", 'newElement("dhcp");', false, "dhcp");
-        library.addEntry("img/v3i/server_dns.svg", "Add DNS server", 'newElement("dns");', false, "dns");
-        library.addEntry("img/v3i/server_web.svg", "Add web server", 'newElement("web");', false, "web");
-        library.addEntry("img/v3i/switch.svg", "Add 8-port switch", 'newElement("switch8");', false, "switch8");
-        library.addEntry("img/v3i/switch.svg", "Add 16-port switch", 'newElement("switch16");', false, "switch16");
-        library.addEntry("img/v3i/switch.svg", "Add 24-port switch", 'newElement("switch24");', false, "switch24");
-        library.addEntry("img/v3i/switch.svg", "Add 48-port switch", 'newElement("switch48");', false, "switch48");
-        library.addEntry("img/v3i/router2.svg", "Add router", 'newElement("router");', false, "router");
-        library.addEntry("img/v3i/printer.svg", "Add network printer", 'newElement("printer");', false, "printer");
-        library.addEntry("img/v3i/accesspoint.svg", "Add Wi-Fi access point", 'newElement("accesspoint");', false, "accesspoint");
+        // Un sous-menu par type d'appareil
+        var subPc = library.addSubSection("Computers", "img/v3i/computer.svg");
+        subPc.addEntry("img/v3i/computer.svg", "Add Host", 'newElement("host");', false, "host");
+        subPc.addEntry("img/v3i/laptop.svg", "Add laptop (Wi-Fi only)", 'newElement("laptop");', false, "laptop");
+        var subServer = library.addSubSection("Servers", "img/v3i/server_dhcp.svg");
+        subServer.addEntry("img/v3i/server_dhcp.svg", "Add DHCP server", 'newElement("dhcp");', false, "dhcp");
+        subServer.addEntry("img/v3i/server_dns.svg", "Add DNS server", 'newElement("dns");', false, "dns");
+        subServer.addEntry("img/v3i/server_web.svg", "Add web server", 'newElement("web");', false, "web");
+        var subSwitch = library.addSubSection("Switches", "img/v3i/switch.svg");
+        subSwitch.addEntry("img/v3i/switch.svg", "Add 8-port switch", 'newElement("switch8");', false, "switch8");
+        subSwitch.addEntry("img/v3i/switch.svg", "Add 16-port switch", 'newElement("switch16");', false, "switch16");
+        subSwitch.addEntry("img/v3i/switch.svg", "Add 24-port switch", 'newElement("switch24");', false, "switch24");
+        subSwitch.addEntry("img/v3i/switch.svg", "Add 48-port switch", 'newElement("switch48");', false, "switch48");
+        var subRouter = library.addSubSection("Routers", "img/v3i/router2.svg");
+        subRouter.addEntry("img/v3i/router2.svg", "Add router", 'newElement("router");', false, "router");
+        var subWifi = library.addSubSection("Wi-Fi", "img/v3i/accesspoint.svg");
+        subWifi.addEntry("img/v3i/accesspoint.svg", "Add Wi-Fi access point", 'newElement("accesspoint");', false, "accesspoint");
+        var subPrinter = library.addSubSection("Printers", "img/v3i/printer.svg");
+        subPrinter.addEntry("img/v3i/printer.svg", "Add network printer", 'newElement("printer");', false, "printer");
 
         // Sélection des langues (la liste est construite à partir des langues enregistrées)
         var languages = mainmenu.addSection("Languages", "language");
@@ -1046,6 +1054,16 @@ var UIManager = function()
         {
             // La poignée de menu d'une sélection ne doit pas répondre s'il n'y a plus de sélection
             if ((clickables[i] === elemRect) && (network.getSelected() === null))
+            {
+                continue;
+            }
+            // Équipements d'un groupe replié (et liens vers eux) : cachés, donc non cliquables
+            var target = (typeof clickables[i].getObject === "function") ? clickables[i].getObject() : null;
+            if ((target instanceof Drawable) && network.isHostHidden(target.getOwner()))
+            {
+                continue;
+            }
+            if ((target instanceof Link) && network.isLinkTouchingCollapsed(target))
             {
                 continue;
             }

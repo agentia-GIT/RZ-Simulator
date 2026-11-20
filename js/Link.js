@@ -192,10 +192,12 @@ var Link = function(c1, c2)
     
     function getMessageCoords(pos) 
     {
-        var origX = messages[pos].orig.getConnectable().getOwner().getDrawable().getCenterX();
-        var origY = messages[pos].orig.getConnectable().getOwner().getDrawable().getCenterY();
-        var dstX = messages[pos].dst.getConnectable().getOwner().getDrawable().getCenterX();
-        var dstY = messages[pos].dst.getConnectable().getOwner().getDrawable().getCenterY();
+        var o = visualCenter(messages[pos].orig.getConnectable().getOwner());
+        var d = visualCenter(messages[pos].dst.getConnectable().getOwner());
+        var origX = o.x;
+        var origY = o.y;
+        var dstX = d.x;
+        var dstY = d.y;
         var X = origX + (dstX - origX) * messages[pos].pos / 100;
         var Y = origY + (dstY - origY) * messages[pos].pos / 100;
         
@@ -237,14 +239,21 @@ var Link = function(c1, c2)
         }
     }
     
+    // Centre d'une extrémité : celui de l'équipement, ou celui de l'icône G si son groupe est replié
+    function visualCenter(host)
+    {
+        if ((typeof network !== "undefined") && (network !== null))
+        {
+            return network.getVisualCenter(host);
+        }
+        return {x: host.getDrawable().getCenterX(), y: host.getDrawable().getCenterY()};
+    }
+
     function getVertices() 
     {
-        return {
-            x1: connector1.getConnectable().getOwner().getDrawable().getCenterX(),
-            y1: connector1.getConnectable().getOwner().getDrawable().getCenterY(),
-            x2: connector2.getConnectable().getOwner().getDrawable().getCenterX(),
-            y2: connector2.getConnectable().getOwner().getDrawable().getCenterY()
-        };
+        var a = visualCenter(connector1.getConnectable().getOwner());
+        var b = visualCenter(connector2.getConnectable().getOwner());
+        return {x1: a.x, y1: a.y, x2: b.x, y2: b.y};
     }
     
     /*function drawConnectorDescription(ctx, connector, x1, y1, x2, y2) 
@@ -295,6 +304,11 @@ var Link = function(c1, c2)
 
     this.draw = function(ctx, selected) 
     {
+        // Les deux extrémités sont dans le même groupe replié : le lien est caché avec le groupe
+        if (network.isLinkInsideCollapsed(_self))
+        {
+            return;
+        }
         var vertices = getVertices();
         var wireless = isWireless();
         ctx.lineWidth = selected ? 3 : 2;

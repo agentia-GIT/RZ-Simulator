@@ -191,6 +191,21 @@ var Network = function(imgs, context, w, h)
         return c.id;
     };
     
+    // Ordinateur portable : poste dont la seule connexion possible est le Wi-Fi (carte Wi-Fi intégrée)
+    this.createLaptop = function(x, y) 
+    {
+        var c = new Host("laptop", 1);
+        c.getDrawable().setPosition(x, y);
+        c.getDrawable().setImage(images[IMAGE_LAPTOP]);
+        c.addApp(new DHCPClient(0), -1, false);
+        c.addApp(new DNSClient(0), -1, false);
+        c.addApp(new HTTPClient(0), -1, false);
+        c.addApp(new PrintClient(0), -1, false);
+        elements[c.id] = c;
+        
+        return c.id;
+    };
+    
     this.createDHCPServer = function(x, y) 
     {
         var c = new Host("dhcpserver", 1);
@@ -297,6 +312,11 @@ var Network = function(imgs, context, w, h)
         
         if (!w1 && !w2) 
         {
+            // Liaison filaire : un portable n'a pas de prise réseau, seulement une carte Wi-Fi
+            if ((h1.getType() === "laptop") || (h2.getType() === "laptop"))
+            {
+                return _("A laptop only works over Wi-Fi: link it to a Wi-Fi slot of an access point.");
+            }
             return null;
         }
         if (w1 && w2) 
@@ -308,9 +328,9 @@ var Network = function(imgs, context, w, h)
         var apwifi = ap.getWifi();
         var stwifi = station.getWifi();
         
-        if ((station.getType() !== "computer") && (station.getType() !== "printer")) 
+        if (!station.isWifiStation()) 
         {
-            return _("Only computers and printers can join a Wi-Fi network.");
+            return _("Only laptops and printers can join a Wi-Fi network. Computers and servers use a cable.");
         }
         if (!apwifi.enabled) 
         {
@@ -626,6 +646,91 @@ var Network = function(imgs, context, w, h)
     };
     
     var groupLabels = [];
+    var groupToggles = [];     // boutons replier / déplier : {name, x, y, w, h}
+    var collapsedGroups = {};  // nom du groupe -> true quand il est replié en une seule icône G
+    var currentFrames = {};    // cadres des groupes du dernier affichage
+
+    this.isGroupCollapsed = function(name)
+    {
+        return collapsedGroups[name] === true;
+    };
+
+    // Équipement caché parce que son groupe est replié
+    this.isHostHidden = function(host)
+    {
+        var g = host.getGroup();
+        return (g !== null) && (collapsedGroups[g] === true);
+    };
+
+    function linkHosts(link)
+    {
+        return [link.getConnector1().getConnectable().getOwner(), link.getConnector2().getConnectable().getOwner()];
+    }
+
+    // Lien dont les deux extrémités sont dans le même groupe replié : il disparaît avec le groupe
+    this.isLinkInsideCollapsed = function(link)
+    {
+        var h = linkHosts(link);
+        return _self.isHostHidden(h[0]) && _self.isHostHidden(h[1]) && (h[0].getGroup() === h[1].getGroup());
+    };
+
+    // Lien dont au moins une extrémité est cachée : il n'est plus cliquable (il est dessiné vers l'icône G)
+    this.isLinkTouchingCollapsed = function(link)
+    {
+        var h = linkHosts(link);
+        return _self.isHostHidden(h[0]) || _self.isHostHidden(h[1]);
+    };
+
+    // Point où les liens d'un équipement sont dessinés : son centre, ou le centre de l'icône G si son groupe est replié
+    this.getVisualCenter = function(host)
+    {
+        var d = host.getDrawable();
+        if (_self.isHostHidden(host) && currentFrames[host.getGroup()])
+        {
+            var f = currentFrames[host.getGroup()];
+            return {x: f.fx + f.fw / 2, y: f.fy + f.fh / 2};
+        }
+        return {x: d.getCenterX(), y: d.getCenterY()};
+    };
+
+    // Rectangle de l'icône G d'un groupe replié (coordonnées du monde)
+    this.getCollapsedIconRect = function(name)
+    {
+        var f = currentFrames[name];
+        if (!f)
+        {
+            return {x: 0, y: 0, width: 0, height: 0};
+        }
+        return {x: Math.round(f.fx + f.fw / 2 - 38), y: Math.round(f.fy + f.fh / 2 - 38), width: 76, height: 76};
+    };
+
+    this.toggleGroup = function(name)
+    {
+        if (collapsedGroups[name] === true)
+        {
+            delete collapsedGroups[name];
+        }
+        else
+        {
+            collapsedGroups[name] = true;
+        }
+        // Les équipements cachés ne doivent plus rester sélectionnés
+        selected = null;
+        uimanager.deselectAll();
+    };
+
+    this.getGroupToggleAt = function(x, y)
+    {
+        for (var i = groupToggles.length - 1; i >= 0; i--)
+        {
+            var t = groupToggles[i];
+            if ((x >= t.x) && (x <= t.x + t.w) && (y >= t.y) && (y <= t.y + t.h))
+            {
+                return t.name;
+            }
+        }
+        return null;
+    };
 
     this.invalidateGrid = function()
     {
@@ -882,10 +987,116 @@ var Network = function(imgs, context, w, h)
         return changes.length;
     };
 
+    // Rectangle à coins arrondis (sans dépendre de ctx.roundRect, absent des navigateurs plus anciens)
+    function roundedRect(ctx, x, y, w, h, r)
+    {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    var G_ICON = 76;         // côté de l'icône d'un groupe replié
+    var TOGGLE = 22;         // côté du bouton replier / déplier
+
+    // Groupe replié : une seule icône marquée d'un grand G, avec son nom et le nombre d'équipements
+    function renderCollapsedGroup(ctx, name, fr)
+    {
+        var count = _self.getGroupMembers(name).length;
+        var ix = Math.round(fr.fx + fr.fw / 2 - G_ICON / 2);
+        var iy = Math.round(fr.fy + fr.fh / 2 - G_ICON / 2);
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.25)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+        var grad = ctx.createLinearGradient(ix, iy, ix + G_ICON, iy + G_ICON);
+        grad.addColorStop(0, "#00a2fc");
+        grad.addColorStop(1, "#00507c");
+        ctx.fillStyle = grad;
+        roundedRect(ctx, ix, iy, G_ICON, G_ICON, 16);
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "#003c5d";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        // Reflet
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.beginPath();
+        ctx.moveTo(ix + 16, iy + 1);
+        ctx.lineTo(ix + G_ICON - 16, iy + 1);
+        ctx.arcTo(ix + G_ICON - 1, iy + 1, ix + G_ICON - 1, iy + 16, 15);
+        ctx.lineTo(ix + 1, iy + G_ICON * 0.55);
+        ctx.lineTo(ix + 1, iy + 16);
+        ctx.arcTo(ix + 1, iy + 1, ix + 16, iy + 1, 15);
+        ctx.fill();
+        // Grand G
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 54px Manrope, 'Open Sans', Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("G", ix + G_ICON / 2, iy + G_ICON / 2 + 3);
+        // Nom du groupe et nombre d'équipements (même style que les libellés des équipements)
+        var line2 = count + " " + _(count > 1 ? "devices" : "device");
+        ctx.textBaseline = "top";
+        ctx.font = "800 15px Manrope, 'Open Sans', Arial, sans-serif";
+        var w1 = ctx.measureText(name).width;
+        ctx.font = "700 13px 'Open Sans', Arial, sans-serif";
+        var w2 = ctx.measureText(line2).width;
+        var boxW = Math.max(w1, w2) + 14;
+        var boxX = ix + G_ICON / 2 - boxW / 2;
+        var boxY = iy + G_ICON + 2;
+        ctx.fillStyle = NSTheme.labelBg;
+        ctx.fillRect(boxX, boxY, boxW, 42);
+        ctx.fillStyle = NSTheme.labelBar;
+        ctx.fillRect(boxX, boxY, 3, 42);
+        ctx.fillStyle = NSTheme.labelName;
+        ctx.font = "800 15px Manrope, 'Open Sans', Arial, sans-serif";
+        ctx.fillText(name, ix + G_ICON / 2 + 1, boxY + 3);
+        ctx.fillStyle = NSTheme.labelText;
+        ctx.font = "700 13px 'Open Sans', Arial, sans-serif";
+        ctx.fillText(line2, ix + G_ICON / 2 + 1, boxY + 22);
+        // Bouton « déplier » (+) dans le coin haut-droit
+        var bx = ix + G_ICON - TOGGLE / 2 - 2;
+        var by = iy - TOGGLE / 2 + 2;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#00507c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx + TOGGLE / 2 - 1, by + TOGGLE / 2 - 1, TOGGLE / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#00507c";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(bx + 5, by + TOGGLE / 2 - 1);
+        ctx.lineTo(bx + TOGGLE - 7, by + TOGGLE / 2 - 1);
+        ctx.moveTo(bx + TOGGLE / 2 - 1, by + 5);
+        ctx.lineTo(bx + TOGGLE / 2 - 1, by + TOGGLE - 7);
+        ctx.stroke();
+        ctx.restore();
+        groupToggles.push({name: name, x: bx - 2, y: by - 2, w: TOGGLE + 4, h: TOGGLE + 4});
+        // Cliquer sur l'icône ou sur son libellé sélectionne et déplace tout le groupe
+        groupLabels.push({name: name, x: ix, y: iy, w: G_ICON, h: G_ICON});
+        groupLabels.push({name: name, x: boxX, y: boxY, w: boxW, h: 42});
+    }
+
     function renderGroups(ctx) 
     {
         groupLabels = [];
-        var frames = computeGroupFrames(ctx, null);
+        groupToggles = [];
+        var frames = currentFrames;
+        // Un groupe qui n'existe plus ne reste pas « replié » en mémoire
+        var cnames = Object.keys(collapsedGroups);
+        for (var cn = 0; cn < cnames.length; cn++)
+        {
+            if (!frames[cnames[cn]])
+            {
+                delete collapsedGroups[cnames[cn]];
+            }
+        }
         var target = {};
         if (draggingList !== null)
         {
@@ -903,6 +1114,11 @@ var Network = function(imgs, context, w, h)
         for (var i = 0; i < keys.length; i++) 
         {
             var fr = frames[keys[i]];
+            if (collapsedGroups[keys[i]] === true)
+            {
+                renderCollapsedGroup(ctx, keys[i], fr);
+                continue;
+            }
             var fx = fr.fx;
             var fy = fr.fy;
             var fw = fr.fw;
@@ -929,13 +1145,27 @@ var Network = function(imgs, context, w, h)
             ctx.textBaseline = "bottom";
             var tw = ctx.measureText(keys[i]).width;
             var ty = Math.max(fy - GAP, 22);
+            var lw = tw + 14 + TOGGLE + 6;
             ctx.fillStyle = NSTheme.groupBg;
-            ctx.fillRect(fx - 2, ty - 22, tw + 14, 26);
+            ctx.fillRect(fx - 2, ty - 22, lw, 26);
             ctx.fillStyle = NSTheme.labelBar;
             ctx.fillRect(fx - 2, ty - 22, 3, 26);
             groupLabels.push({name: keys[i], x: fx - 2, y: ty - 22, w: tw + 14, h: 26});
             ctx.fillStyle = NSTheme.groupText;
             ctx.fillText(keys[i], fx + 7, ty);
+            // Bouton « replier » (−) à droite du nom : le groupe devient une seule icône G
+            var bx = fx - 2 + tw + 14 + 2;
+            var by = ty - 20;
+            ctx.fillStyle = NSTheme.labelBar;
+            roundedRect(ctx, bx, by, TOGGLE, TOGGLE, 4);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(bx + 5, by + TOGGLE / 2);
+            ctx.lineTo(bx + TOGGLE - 5, by + TOGGLE / 2);
+            ctx.stroke();
+            groupToggles.push({name: keys[i], x: bx, y: by, w: TOGGLE, h: TOGGLE});
             ctx.restore();
         }
     }
@@ -994,6 +1224,8 @@ var Network = function(imgs, context, w, h)
             ctx.fillRect(0, 0, worldW, worldH);
         }
         
+        currentFrames = computeGroupFrames(ctx, null);
+        
         for (var i = 0; i < links.length; i++) 
         {
             links[i].draw(ctx, selected === links[i]);
@@ -1002,7 +1234,10 @@ var Network = function(imgs, context, w, h)
         var keys = Object.keys(elements);
         for (var i = 0; i < keys.length; i++) 
         {
-            elements[keys[i]].getDrawable().draw(ctx);
+            if (!_self.isHostHidden(elements[keys[i]]))
+            {
+                elements[keys[i]].getDrawable().draw(ctx);
+            }
         }
         
         renderGroups(ctx);
@@ -1026,6 +1261,7 @@ var Network = function(imgs, context, w, h)
         var result = {};
         result.version = 1;
         result.lastusedid = lastusedid;
+        result.collapsedGroups = Object.keys(collapsedGroups);
         result.elements = [];
         result.links = [];
         
@@ -1065,7 +1301,18 @@ var Network = function(imgs, context, w, h)
         selected = null;
         
         uimanager.reset();
+        collapsedGroups = {};
         loadv1(data);
+        if (Array.isArray(data.collapsedGroups))
+        {
+            for (var cg = 0; cg < data.collapsedGroups.length; cg++)
+            {
+                if (typeof data.collapsedGroups[cg] === "string")
+                {
+                    collapsedGroups[data.collapsedGroups[cg]] = true;
+                }
+            }
+        }
     };
     
     function loadv1(data) 
@@ -1101,6 +1348,16 @@ var Network = function(imgs, context, w, h)
             var link = new Link(c1, c2);
             link.load(data.links[i]);
             links.push(link);
+        }
+        
+        // Fichiers créés avant la v2.0 : un ordinateur relié en Wi-Fi devient un portable
+        var all = Object.keys(elements);
+        for (var e = 0; e < all.length; e++)
+        {
+            if ((elements[all[e]].getType() === "computer") && (elements[all[e]].getWirelessAP() !== null))
+            {
+                elements[all[e]].becomeLaptop();
+            }
         }
         
         if (typeof data.lastusedid === "number") 

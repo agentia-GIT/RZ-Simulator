@@ -204,31 +204,37 @@ function createIpDiv(id, pos)
     var host = network.getElement(id);
     var connectable = host.getConnectable();
     var ipinfo = connectable.getIPInfo(pos);
-    var div = document.createElement("div");
-    var l = window.innerWidth / 2 - 200;
-    var t = window.innerHeight / 2 - 75;
     
     var ip = ipinfo.getIPv4() !== null?ipinfo.getIPv4():"";
     var nm = ipinfo.getNetmask() !== null?ipinfo.getNetmask():"255.255.255.0";
     var dns1 = ipinfo.getDNS1() !== null?ipinfo.getDNS1():"";
     var dns2 = ipinfo.getDNS2() !== null?ipinfo.getDNS2():"";
+    // Ordinateurs, portables et serveurs : la passerelle par défaut se règle ici (entre le masque et les DNS)
+    var withGateway = host.hasGatewayInIpInfo();
+    var gw = "";
+    if (withGateway && (connectable.getGatewayManager().getDefaultGateway() !== null))
+    {
+        gw = connectable.getGatewayManager().getDefaultGateway();
+    }
     
-    div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:400px;height:150px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divipinfo');
     var innerHTML = '<label for="ip">'+_("IP Address:")+'</label>';
-    innerHTML += '<input id="ip" type="text" value="'+ ip +'" /><br/>';
+    innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" /><br/>';
     innerHTML += '<label for="nm">'+_("Network Mask:")+'</label>';
-    innerHTML += '<input id="nm" type="text" value="'+ nm +'" /><br/>';
+    innerHTML += '<input id="nm" type="text" value="'+ escapeHTML(nm) +'" /><br/>';
+    if (withGateway)
+    {
+        innerHTML += '<label for="gw">'+_("Default gateway:")+'</label>';
+        innerHTML += '<input id="gw" type="text" value="'+ escapeHTML(gw) +'" /><br/>';
+    }
     innerHTML += '<label for="dns1">'+_("DNS 1:")+'</label>';
-    innerHTML += '<input id="dns1" type="text" value="'+ dns1 +'" /><br/>';
+    innerHTML += '<input id="dns1" type="text" value="'+ escapeHTML(dns1) +'" /><br/>';
     innerHTML += '<label for="dns2">'+_("DNS 2:")+'</label>';
-    innerHTML += '<input id="dns2" type="text" value="'+ dns2 +'" /><br/>';
+    innerHTML += '<input id="dns2" type="text" value="'+ escapeHTML(dns2) +'" /><br/>';
     var controls = '<p>\
   <input type="button" id="upload" value="'+_("Save")+'" onclick="saveIpInfo('+id+','+pos+');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelIpInfo();" />\
   </p>';
-    //document.body.appendChild(div);
-    var w = new UIWindow('divipinfo', 'Edit IP Info', 400, 150, false, 1.0);
+    var w = new UIWindow('divipinfo', 'Edit IP Info', 400, withGateway ? 200 : 150, false, 1.0);
     w.setContent(innerHTML);
     w.setControls(controls);
     w.render();
@@ -240,16 +246,19 @@ function saveIpInfo(id, pos)
     
     var ipv4 = document.getElementById("ip").value;
     var netmask = document.getElementById("nm").value;
+    var gwfield = document.getElementById("gw");
+    var gateway = (gwfield !== null) ? gwfield.value : null;
     var dns1 = document.getElementById("dns1").value;
     var dns2 = document.getElementById("dns2").value;
 
     ipv4 = ipv4 === ""?null:ipv4;
     netmask = netmask === ""?null:netmask;
+    gateway = gateway === ""?null:gateway;
     dns1 = dns1 === ""?null:dns1;
     dns2 = dns2 === ""?null:dns2;
 
     // Correction : une adresse invalide était ignorée en silence. On prévient l'utilisateur.
-    if (!isValidIPv4(ipv4) || !isValidIPv4(netmask) || !isValidIPv4(dns1) || !isValidIPv4(dns2))
+    if (!isValidIPv4(ipv4) || !isValidIPv4(netmask) || !isValidIPv4(gateway) || !isValidIPv4(dns1) || !isValidIPv4(dns2))
     {
         alert(_("Invalid IPv4 address. Use the format 192.168.1.10"));
         return;
@@ -260,6 +269,10 @@ function saveIpInfo(id, pos)
     host.getConnectable().getIPInfo(pos).setDNS1(dns1);
     host.getConnectable().getIPInfo(pos).setDNS2(dns2);
     host.getConnectable().getIPInfo(pos).setStatic(true);
+    if (gwfield !== null)
+    {
+        host.getConnectable().getGatewayManager().setDefaultGateway(gateway);
+    }
 
     uimanager.getWindow("divipinfo").dispose();
     removeBodyDiv('divbk');
@@ -325,6 +338,9 @@ var Host = function(type, ports)
             case "computer":
                 drawable.setImage(network.getImages()[IMAGE_COMPUTER]);
                 break;
+            case "laptop":
+                drawable.setImage(network.getImages()[IMAGE_LAPTOP]);
+                break;
             case "dhcpserver":
                 drawable.setImage(network.getImages()[IMAGE_SERVERDHCP]);
                 break;
@@ -375,7 +391,7 @@ var Host = function(type, ports)
         }
 
         // Réseaux sauvegardés avec une version antérieure : les ordinateurs reçoivent le client d'impression
-        if ((type === "computer") && (this.getApp("PrintClient") === null))
+        if (((type === "computer") || (type === "laptop")) && (this.getApp("PrintClient") === null))
         {
             this.addApp(new PrintClient(0), -1, false);
         }
@@ -443,6 +459,30 @@ var Host = function(type, ports)
         return group;
     };
     
+    // Ordinateurs, portables et serveurs : la passerelle par défaut est dans la fenêtre des infos IP
+    this.hasGatewayInIpInfo = function()
+    {
+        return (type === "computer") || (type === "laptop") || (type === "dhcpserver") || (type === "dnsserver") || (type === "httpserver");
+    };
+
+    // Un portable est le seul poste qui se connecte en Wi-Fi (avec les imprimantes)
+    this.isWifiStation = function()
+    {
+        return (type === "laptop") || (type === "printer");
+    };
+
+    // Anciens fichiers : un ordinateur relié en Wi-Fi devient un portable
+    this.becomeLaptop = function()
+    {
+        if (type !== "computer")
+        {
+            return;
+        }
+        type = "laptop";
+        drawable.setImage(network.getImages()[IMAGE_LAPTOP]);
+        redoMenu();
+    };
+
     this.getConnectorDesc = function(i) 
     {
         var result = _("Interface ") + i;
@@ -531,7 +571,11 @@ var Host = function(type, ports)
         if (connectable.getIpMode() !== IPMODE_NOIP) 
         {
             menu.addEntry("img/v3i/inspect.svg", "Network diagnostics", "networkDiagnostics(" + _self.id + ");");
-            menu.addEntry("img/v3i/edit.svg", "Edit Gateways", "editGateways(" + _self.id + ");");            
+            if (!_self.hasGatewayInIpInfo())
+            {
+                // Routeurs, imprimantes, bornes : routes statiques. Les postes règlent leur passerelle dans les infos IP.
+                menu.addEntry("img/v3i/edit.svg", "Edit Gateways", "editGateways(" + _self.id + ");");
+            }
         }
         
         if (connectable.getIpMode() === IPMODE_UNIQUE) 
@@ -556,7 +600,7 @@ var Host = function(type, ports)
             menu.addEntry("img/v3i/wifi.svg", "Wi-Fi settings", "editWifiSettings(" + _self.id + ");");
             menu.addEntry("img/v3i/inspect.svg", "Connected stations", "showWifiStations(" + _self.id + ");");
         }
-        if ((type === "computer") || (type === "printer"))
+        if ((type === "laptop") || (type === "printer"))
         {
             menu.addEntry("img/v3i/wifi.svg", "Wi-Fi connection", "editWifiClient(" + _self.id + ");");
         }
@@ -708,7 +752,7 @@ var Host = function(type, ports)
                 }
             }
         }
-        if ((type === "computer") || (type === "printer"))
+        if ((type === "computer") || (type === "laptop") || (type === "printer"))
         {
             var ap = this.getWirelessAP();
             if (ap !== null)

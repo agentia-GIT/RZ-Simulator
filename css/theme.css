@@ -86,6 +86,13 @@ a{color:var(--ns-primary);}
 .ns-sub{display:none;background:#f8f9fa;border-left:4px solid var(--ns-accent);}
 .ns-section.ns-open>.ns-sub{display:block;}
 .ns-sub a.ns-item{padding-left:20px;font-size:.88rem;}
+.ns-subsection>.ns-section-head{padding:7px 14px 7px 16px;font-size:.88rem;background:#eef3f8;}
+.ns-subsection>.ns-section-head .ns-subico{width:26px;height:26px;object-fit:contain;flex:none;}
+.ns-subsection>.ns-sub{background:#fff;border-left:3px solid var(--ns-primary);}
+.ns-subsection .ns-sub a.ns-item{padding-left:18px;}
+body.ns-dark .ns-subsection>.ns-section-head{background:#14222e;}
+body.ns-dark .ns-subsection>.ns-sub{background:#101e2a;}
+body.ns-dark .ns-subsection>.ns-section-head .ns-subico{background:rgba(255,255,255,.92);}
 .ns-info{padding:10px 20px;font-size:.88rem;line-height:1.5;border-bottom:1px solid var(--ns-grey-line);}
 .ns-info strong{font-family:var(--ns-font-head);color:var(--ns-primary);}
 .ns-info small{color:#6c757d;}

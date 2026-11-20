@@ -104,6 +104,20 @@ var GatewayManager = function(connectable)
         }
     };
     
+    // Passerelle par défaut (ou null) : modifiable depuis la fenêtre des infos IP
+    this.getDefaultGateway = function()
+    {
+        return defaultgw.gw;
+    };
+
+    this.setDefaultGateway = function(gw)
+    {
+        if ((gw === null) || isValidIPv4(gw))
+        {
+            defaultgw.gw = gw;
+        }
+    };
+
     this.save = function() 
     {
         var data = {};

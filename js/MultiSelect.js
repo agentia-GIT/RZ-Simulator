@@ -126,6 +126,17 @@ var MultiSelect = function()
             return;
         }
 
+        // Bouton replier / déplier d'un groupe
+        var toggle = ((host === null) && (hit === null)) ? network.getGroupToggleAt(pt.x, pt.y) : null;
+        if (toggle !== null)
+        {
+            selection = [];
+            network.toggleGroup(toggle);
+            ev.preventDefault();
+            ev.stopPropagation();
+            return;
+        }
+
         var label = (host === null) ? network.getGroupLabelAt(pt.x, pt.y) : null;
         if ((label !== null) && (hit === null))
         {
@@ -255,7 +266,7 @@ var MultiSelect = function()
             var all = network.getElements();
             for (var k = 0; k < all.length; k++)
             {
-                if ((picked.indexOf(all[k]) < 0) && intersects(all[k].getDrawable().getRect(), band))
+                if ((picked.indexOf(all[k]) < 0) && !network.isHostHidden(all[k]) && intersects(all[k].getDrawable().getRect(), band))
                 {
                     picked.push(all[k]);
                 }
@@ -432,9 +443,24 @@ var MultiSelect = function()
     this.render = function(ctx)
     {
         ctx.save();
+        var iconsDone = {};
         for (var i = 0; i < selection.length; i++)
         {
             var r = selection[i].getDrawable().getRect();
+            if (network.isHostHidden(selection[i]))
+            {
+                // Groupe replié : la sélection entoure l'icône G
+                var gname = selection[i].getGroup();
+                if (!iconsDone[gname])
+                {
+                    iconsDone[gname] = true;
+                    r = network.getCollapsedIconRect(gname);
+                }
+                else
+                {
+                    continue;
+                }
+            }
             ctx.fillStyle = "rgba(0,162,252,0.10)";
             ctx.fillRect(r.x - 4, r.y - 4, r.width + 8, r.height + 8);
             ctx.strokeStyle = "#00a2fc";
@@ -480,6 +506,22 @@ var MultiSelect = function()
     {
         var container = document.getElementById("simcontainer");
         container.addEventListener("mousedown", onDown, true);
+        // Double-clic sur l'icône G d'un groupe replié : le groupe est déplié
+        container.addEventListener("dblclick", function(ev)
+        {
+            if (ev.target !== canvasEl())
+            {
+                return;
+            }
+            var pt = toWorld(ev);
+            var name = network.getGroupLabelAt(pt.x, pt.y);
+            if ((name !== null) && network.isGroupCollapsed(name))
+            {
+                selection = [];
+                network.toggleGroup(name);
+                ev.preventDefault();
+            }
+        }, false);
         window.addEventListener("mousemove", onMove, false);
         window.addEventListener("mouseup", onUp, false);
         document.addEventListener("keydown", onKey, false);

@@ -115,9 +115,9 @@ var UIMenu = function(description, X,Y, fixed)
 
     // Ajoute une section dépliable (sous-menu). Retourne l'objet section qui accepte
     // addEntry(img, text, js, active), addInfo(text) et addButton(text, js, statusId).
-    this.addSection = function(text, icon)
+    function makeSection(text, icon)
     {
-        var section = {id: "section_" + getNextID(), text: text, icon: icon, items: []};
+        var section = {type: "section", id: "section_" + getNextID(), text: text, icon: icon, items: []};
         // drop : type d'objet à créer quand l'entrée est glissée sur la zone de travail
         section.addEntry = function(img, label, js, active, drop)
         {
@@ -133,6 +133,22 @@ var UIMenu = function(description, X,Y, fixed)
         {
             section.items.push({type: "button", id: "entry_" + getNextID(), text: label, js: js, statusId: statusId});
         };
+        // Sous-menu dépliable (une image à la place de l'icône de section)
+        section.addSubSection = function(label, img)
+        {
+            var sub = makeSection(label, img);
+            sub.sub = true;
+            section.items.push(sub);
+            return sub;
+        };
+        return section;
+    }
+
+    // Ajoute une section dépliable. Retourne l'objet section qui accepte
+    // addEntry(img, text, js, active, drop), addInfo(lines), addButton(text, js, statusId) et addSubSection(text, img).
+    this.addSection = function(text, icon)
+    {
+        var section = makeSection(text, icon);
         sections.push(section);
         return section;
     };
@@ -211,6 +227,10 @@ var UIMenu = function(description, X,Y, fixed)
             }
             html += "</div>";
         }
+        else if (it.type === "section")
+        {
+            html = sectionHtml(it);
+        }
         else if (it.type === "button")
         {
             html = "<div class='ns-actions'><button type='button' class='ns-btn' id='" + it.id + "' onclick='" + it.js + "return false;'>" + escapeHTML(_(it.text)) + "</button></div>";
@@ -221,16 +241,24 @@ var UIMenu = function(description, X,Y, fixed)
 
     function sectionHtml(sec)
     {
-        var html = "<li class='ns-section' id='" + sec.id + "'>";
+        var tag = sec.sub ? "div" : "li";
+        var html = "<" + tag + " class='ns-section" + (sec.sub ? " ns-subsection" : "") + "' id='" + sec.id + "'>";
         html += "<button type='button' class='ns-section-head' aria-expanded='false' onclick='nsToggleSection(this);return false;'>";
-        html += "<span class='ns-ico'>" + (NS_SECTION_ICONS[sec.icon] || NS_SECTION_ICONS.about) + "</span>";
+        if (sec.sub)
+        {
+            html += "<img class='ns-subico' src='" + escapeHTML(sec.icon) + "' alt='' draggable='false' />";
+        }
+        else
+        {
+            html += "<span class='ns-ico'>" + (NS_SECTION_ICONS[sec.icon] || NS_SECTION_ICONS.about) + "</span>";
+        }
         html += "<span>" + escapeHTML(_(sec.text)) + "</span><span class='ns-chev'></span></button>";
         html += "<div class='ns-sub'>";
         for (var i = 0; i < sec.items.length; i++)
         {
             html += itemHtml(sec.items[i]);
         }
-        html += "</div></li>";
+        html += "</div></" + tag + ">";
         return html;
     }
 

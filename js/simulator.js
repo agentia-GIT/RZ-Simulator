@@ -148,6 +148,9 @@ function newElement(type, pos)
         case "host":
             id = network.createComputer(p.x, p.y);
             break;
+        case "laptop":
+            id = network.createLaptop(p.x, p.y);
+            break;
         case "dns":
             id = network.createDNSServer(p.x, p.y);
             break;

@@ -4,6 +4,13 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.0.0
+- **Ordinateur portable** (nouvelle icône) : il ne fonctionne qu'avec une carte Wi-Fi. Il se relie uniquement à un emplacement Wi-Fi d'une borne (profil *Connexion Wi-Fi* : SSID + mot de passe) ; un lien par câble est refusé avec un message. Les **ordinateurs et les serveurs ne fonctionnent plus qu'en réseau câblé** (plus de connexion Wi-Fi). Les imprimantes réseau gardent le choix câble ou Wi-Fi.
+- **Anciens fichiers** : un ordinateur qui était relié en Wi-Fi est converti automatiquement en portable à l'ouverture (rien à refaire).
+- **Menu « Bibliothèque d'objets » en sous-menus** par type d'appareil : Ordinateurs (ordinateur, portable), Serveurs (DHCP, DNS, Web), Switchs, Routeurs, Wi-Fi (borne) et Imprimantes. Le glisser-déposer vers la zone de travail fonctionne toujours.
+- **Infos IP avec la passerelle** : pour les ordinateurs, portables et serveurs, la fenêtre « Modifier les infos IP » contient maintenant, dans cet ordre : adresse IP, masque, passerelle, DNS 1, DNS 2. L'entrée « Modifier les passerelles » disparaît du menu de ces objets. Elle est conservée pour les routeurs (routes statiques), les imprimantes et les bornes Wi-Fi, qui n'ont pas ce champ.
+- **Groupes repliables** : un bouton « − » sur l'étiquette du groupe le replie en une seule icône marquée d'un grand **G** (nom du groupe et nombre d'équipements dessous). Les liens vers l'extérieur restent tracés vers l'icône ; les liens internes disparaissent. Bouton « + » ou double-clic sur l'icône pour déplier ; glisser l'icône déplace tout le groupe. L'état replié est enregistré dans le fichier .json (`collapsedGroups`).
+
 ## 1.9.0
 - **Ascenseurs qui tremblaient** (surtout après un zoom) : la zone de travail dépassait la fenêtre de quelques fractions de pixel (arrondi par excès), ce qui faisait apparaître puis disparaître les barres de défilement en boucle. Elle est maintenant arrondie par défaut ; vérifié à plusieurs tailles de fenêtre, densités d'écran (100 à 175 %) et niveaux de zoom.
 - **Outils dans l'en-tête** : animation, zoom, mode sombre et sauvegarde/restauration sont remontés dans la barre du titre (sans barre de titre propre), à droite du titre ; les nouveaux objets apparaissent sous l'en-tête.
