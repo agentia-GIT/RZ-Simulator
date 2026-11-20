@@ -115,16 +115,10 @@ function getSpawnPoint()
     var maxX = Math.max(startX + STEP, (getPageScrollX() + document.documentElement.clientWidth - 120 - canvasLeft) * scale);
     var x = startX;
     var y = startY;
-    var others = network.getElements();
     for (var guard = 0; guard < 400; guard++)
     {
-        var busy = false;
-        for (var i = 0; (i < others.length) && !busy; i++)
-        {
-            var d = others[i].getDrawable();
-            busy = (Math.abs(d.getX() - x) < STEP - 4) && (Math.abs(d.getY() - y) < 130);
-        }
-        if (!busy)
+        // Zone libre = ni objet, ni groupe déplié, ni icône G (l'espace d'un groupe replié est libéré)
+        if (network.isRectFree({x: x - 8, y: y - 8, w: STEP - 4, h: 150}))
         {
             break;
         }
@@ -188,6 +182,8 @@ function newElement(type, pos)
     {
         var d = network.getElement(id).getDrawable();
         d.setPosition(Math.max(0, pos.x - (d.getCenterX() - d.getX())), Math.max(0, pos.y - (d.getCenterY() - d.getY())));
+        // Déposé sur d'autres objets ou groupes : ils sont poussés
+        network.resolveCollisions([network.getElement(id)]);
     }
     return id;
 }

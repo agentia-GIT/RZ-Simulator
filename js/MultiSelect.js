@@ -294,6 +294,11 @@ var MultiSelect = function()
         {
             network.dropIntoGroups(selection.slice());
         }
+        if ((wasMode === "move") && moved)
+        {
+            // Pas de chevauchement : les objets et groupes touchés sont poussés
+            network.resolveCollisions(selection.slice());
+        }
         if ((wasMode === "move") && !moved && (clickHost !== null) && !(ev.ctrlKey || ev.shiftKey || ev.metaKey))
         {
             // Simple clic sur un membre : retour à la sélection habituelle de cet équipement

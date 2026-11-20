@@ -4,6 +4,11 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.0.1
+- **Groupe replié : l'espace est libéré.** Seule l'icône G (avec son nom et son bouton « + ») occupe la zone de travail ; l'ancien cadre est libre. Un nouvel objet qui apparaît ou qu'on dépose dans cet espace reste visible et ne disparaît plus dans le groupe (on rejoint un groupe replié en déposant l'objet sur son icône G).
+- **Dépliage : la place est réorganisée.** Le groupe retrouve toute sa place et les objets ou groupes voisins sont poussés pour éviter tout chevauchement.
+- **Plus de collisions sur la zone de travail** : objets et groupes ne se chevauchent plus. Quand on dépose, crée ou déplie quelque chose, ce qu'il touche est poussé (en cascade), avec un petit espace entre les éléments ; le haut et la gauche de la zone ne sont jamais dépassés. Les objets d'un même groupe s'écartent aussi les uns des autres. Les nouveaux objets apparaissent dans une zone réellement libre.
+
 ## 2.0.0
 - **Ordinateur portable** (nouvelle icône) : il ne fonctionne qu'avec une carte Wi-Fi. Il se relie uniquement à un emplacement Wi-Fi d'une borne (profil *Connexion Wi-Fi* : SSID + mot de passe) ; un lien par câble est refusé avec un message. Les **ordinateurs et les serveurs ne fonctionnent plus qu'en réseau câblé** (plus de connexion Wi-Fi). Les imprimantes réseau gardent le choix câble ou Wi-Fi.
 - **Anciens fichiers** : un ordinateur qui était relié en Wi-Fi est converti automatiquement en portable à l'ouverture (rien à refaire).

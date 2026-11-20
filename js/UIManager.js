@@ -753,6 +753,7 @@ var UIManager = function()
                         if (dragMoved && (network.getSelected() instanceof Host))
                         {
                             network.dropIntoGroups([network.getSelected()]);
+                            network.resolveCollisions([network.getSelected()]);
                         }
                         dragMoved = false;
                         state = STATE_ELEMENT_SELECTED_MOUSE_UP;

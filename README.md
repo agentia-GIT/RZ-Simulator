@@ -1,5 +1,8 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.0.1 — groupes repliés sans espace perdu, pas de collisions
+- Un groupe replié (icône G) ne garde plus d'espace invisible ; au dépliage, les voisins s'écartent. Objets et groupes se poussent au lieu de se chevaucher.
+
 ## Version 2.0 — portable Wi-Fi, sous-menus, passerelle dans les infos IP, groupes repliables
 - Nouvel **ordinateur portable** (Wi-Fi uniquement) ; les ordinateurs et serveurs sont câblés uniquement (les anciens postes Wi-Fi deviennent des portables à l'ouverture).
 - Menu des objets organisé en sous-menus : Ordinateurs, Serveurs, Switchs, Routeurs, Wi-Fi, Imprimantes.

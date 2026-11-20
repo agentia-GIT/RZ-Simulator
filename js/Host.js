@@ -58,6 +58,7 @@ function saveNameGroup(id)
     group = (group === "")?null:group;
     host.setName(name);
     host.setGroup(group);
+    network.resolveCollisions([host]);
     uimanager.getWindow("divnamegroup").dispose();
     removeBodyDiv('divbk');    
 }

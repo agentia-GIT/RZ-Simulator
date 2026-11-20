@@ -706,7 +706,8 @@ var Network = function(imgs, context, w, h)
 
     this.toggleGroup = function(name)
     {
-        if (collapsedGroups[name] === true)
+        var expanding = (collapsedGroups[name] === true);
+        if (expanding)
         {
             delete collapsedGroups[name];
         }
@@ -717,6 +718,11 @@ var Network = function(imgs, context, w, h)
         // Les équipements cachés ne doivent plus rester sélectionnés
         selected = null;
         uimanager.deselectAll();
+        if (expanding)
+        {
+            // Le groupe retrouve toute sa place : les objets et groupes voisins s'écartent
+            _self.resolveCollisions(_self.getGroupMembers(name));
+        }
     };
 
     this.getGroupToggleAt = function(x, y)
@@ -938,6 +944,26 @@ var Network = function(imgs, context, w, h)
         return frames;
     }
 
+    // Zone occupée par un groupe replié : l'icône G, son libellé et son bouton « + » (le reste du cadre est libre)
+    function collapsedRect(ctx, name, fr)
+    {
+        var count = _self.getGroupMembers(name).length;
+        var cx = fr.fx + fr.fw / 2;
+        var cy = fr.fy + fr.fh / 2;
+        ctx.save();
+        ctx.font = "800 15px Manrope, 'Open Sans', Arial, sans-serif";
+        var w1 = ctx.measureText(name).width;
+        ctx.font = "700 13px 'Open Sans', Arial, sans-serif";
+        var w2 = ctx.measureText(count + " " + _(count > 1 ? "devices" : "device")).width;
+        ctx.restore();
+        var boxW = Math.max(w1, w2) + 14;
+        var left = Math.min(cx - G_ICON / 2, cx - boxW / 2) - 2;
+        var right = Math.max(cx + G_ICON / 2, cx + boxW / 2) + TOGGLE / 2 + 2;
+        var top = cy - G_ICON / 2 - TOGGLE / 2;
+        var bottom = cy - G_ICON / 2 + G_ICON + 2 + 42;
+        return {x: left, y: top, w: right - left, h: bottom - top};
+    }
+
     // Groupe dont le cadre (calculé sans les équipements déplacés) contient le centre de l'équipement
     function groupUnder(host, moving)
     {
@@ -950,6 +976,11 @@ var Network = function(imgs, context, w, h)
         for (var i = 0; i < names.length; i++)
         {
             var f = frames[names[i]];
+            if (collapsedGroups[names[i]] === true)
+            {
+                var cr = collapsedRect(ctx, names[i], f);
+                f = {fx: cr.x, fy: cr.y, fw: cr.w, fh: cr.h};
+            }
             if ((cx >= f.fx) && (cx <= f.fx + f.fw) && (cy >= f.fy) && (cy <= f.fy + f.fh))
             {
                 found = names[i];
@@ -957,6 +988,245 @@ var Network = function(imgs, context, w, h)
         }
         return found;
     }
+
+    // ---------------------------------------------------------------------------------
+    // Collisions : ni chevauchement d'objets ni de groupes ; ceux qui arrivent poussent les autres
+    // ---------------------------------------------------------------------------------
+    var UNIT_GAP = 16;       // espace minimal entre deux objets / groupes
+    var MIN_X = 10;
+    var MIN_Y = 72;          // sous l'en-tête
+
+    // « Unités » qui occupent la zone de travail : chaque objet isolé, chaque groupe déplié (cadre + nom)
+    // et chaque groupe replié (icône G seulement)
+    function computeUnits(ctx)
+    {
+        var frames = computeGroupFrames(ctx, null);
+        var units = [];
+        var names = Object.keys(frames);
+        var byGroup = {};
+        for (var g = 0; g < names.length; g++)
+        {
+            var fr = frames[names[g]];
+            var rect;
+            if (collapsedGroups[names[g]] === true)
+            {
+                rect = collapsedRect(ctx, names[g], fr);
+            }
+            else
+            {
+                ctx.save();
+                ctx.font = "800 17px Manrope, 'Open Sans', sans-serif";
+                var lw = ctx.measureText(names[g]).width + 14 + TOGGLE + 6;
+                ctx.restore();
+                rect = {x: fr.fx - 2, y: fr.fy - 32, w: Math.max(fr.fw + 4, lw), h: fr.fh + 32};
+            }
+            var u = {name: names[g], members: [], rect: rect, pushes: 0};
+            byGroup[names[g]] = u;
+            units.push(u);
+        }
+        var keys = Object.keys(elements);
+        for (var i = 0; i < keys.length; i++)
+        {
+            var host = elements[keys[i]];
+            if (host.getGroup() !== null)
+            {
+                if (byGroup[host.getGroup()])
+                {
+                    byGroup[host.getGroup()].members.push(host);
+                }
+                continue;
+            }
+            var b = host.getDrawable().getBounds(ctx);
+            units.push({name: null, members: [host], rect: {x: b.x, y: b.y, w: b.width, h: b.height}, pushes: 0});
+        }
+        return units;
+    }
+
+    function rectsOverlap(a, b, gap)
+    {
+        return (a.x < b.x + b.w + gap) && (b.x < a.x + a.w + gap) && (a.y < b.y + b.h + gap) && (b.y < a.y + a.h + gap);
+    }
+
+    function moveUnit(u, dx, dy)
+    {
+        for (var i = 0; i < u.members.length; i++)
+        {
+            var d = u.members[i].getDrawable();
+            d.setPosition(d.getX() + dx, d.getY() + dy);
+        }
+        u.rect.x += dx;
+        u.rect.y += dy;
+    }
+
+    // Pousse b hors de a (plus petit déplacement qui les sépare), sans sortir par le haut ni la gauche
+    function pushAway(a, b)
+    {
+        var ax = a.rect.x + a.rect.w / 2, ay = a.rect.y + a.rect.h / 2;
+        var bx = b.rect.x + b.rect.w / 2, by = b.rect.y + b.rect.h / 2;
+        var options = [
+            {dx: a.rect.x + a.rect.w + UNIT_GAP - b.rect.x, dy: 0, natural: bx >= ax},
+            {dx: -(b.rect.x + b.rect.w + UNIT_GAP - a.rect.x), dy: 0, natural: bx < ax},
+            {dx: 0, dy: a.rect.y + a.rect.h + UNIT_GAP - b.rect.y, natural: by >= ay},
+            {dx: 0, dy: -(b.rect.y + b.rect.h + UNIT_GAP - a.rect.y), natural: by < ay}
+        ];
+        var best = null;
+        var bestScore = Infinity;
+        for (var i = 0; i < options.length; i++)
+        {
+            var o = options[i];
+            if (b.rect.x + o.dx < MIN_X || b.rect.y + (o.dy || 0) < MIN_Y)
+            {
+                continue;
+            }
+            var score = Math.abs(o.dx) + Math.abs(o.dy || 0) + (o.natural ? 0 : 5000);
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = o;
+            }
+        }
+        if (best === null)
+        {
+            best = options[0];
+        }
+        moveUnit(b, best.dx, best.dy || 0);
+    }
+
+    // Les équipements d'un même groupe ne se chevauchent pas non plus : les non-déplacés s'écartent
+    function separateGroupMembers(ctx, anchors)
+    {
+        var units = computeUnits(ctx);
+        for (var u = 0; u < units.length; u++)
+        {
+            var m = units[u].members;
+            if (m.length < 2)
+            {
+                continue;
+            }
+            for (var pass = 0; pass < 20; pass++)
+            {
+                var moved = false;
+                for (var i = 0; i < m.length; i++)
+                {
+                    for (var j = i + 1; j < m.length; j++)
+                    {
+                        var bi = m[i].getDrawable().getBounds(ctx);
+                        var bj = m[j].getDrawable().getBounds(ctx);
+                        var ra = {x: bi.x, y: bi.y, w: bi.width, h: bi.height};
+                        var rb = {x: bj.x, y: bj.y, w: bj.width, h: bj.height};
+                        if (rectsOverlap(ra, rb, 8))
+                        {
+                            var mover = (anchors.indexOf(m[j]) >= 0 && anchors.indexOf(m[i]) < 0) ? m[i] : m[j];
+                            var fixed = (mover === m[j]) ? ra : rb;
+                            var mv = (mover === m[j]) ? rb : ra;
+                            var fakeA = {rect: fixed};
+                            var fakeB = {rect: mv, members: [mover]};
+                            var savedGap = UNIT_GAP;
+                            UNIT_GAP = 8;
+                            pushAway(fakeA, fakeB);
+                            UNIT_GAP = savedGap;
+                            moved = true;
+                        }
+                    }
+                }
+                if (!moved)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    // anchors : équipements qui viennent d'être déplacés, créés ou dépliés ; ils gardent leur place
+    // et poussent les objets / groupes qu'ils touchent (en cascade).
+    this.resolveCollisions = function(anchors)
+    {
+        anchors = anchors || [];
+        if (anchors.length === 0)
+        {
+            return 0;
+        }
+        separateGroupMembers(ctx, anchors);
+        var units = computeUnits(ctx);
+        var queue = [];
+        var isAnchor = function(u)
+        {
+            for (var i = 0; i < u.members.length; i++)
+            {
+                if (anchors.indexOf(u.members[i]) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+        for (var k = 0; k < units.length; k++)
+        {
+            if (isAnchor(units[k]))
+            {
+                queue.push(units[k]);
+            }
+        }
+        var guard = 0;
+        var moves = 0;
+        while ((queue.length > 0) && (guard++ < 600))
+        {
+            var a = queue.shift();
+            for (var j = 0; j < units.length; j++)
+            {
+                var b = units[j];
+                if ((b === a) || !rectsOverlap(a.rect, b.rect, UNIT_GAP))
+                {
+                    continue;
+                }
+                // Les objets déplacés ensemble gardent leurs positions relatives
+                if (isAnchor(a) && isAnchor(b) && (a.pushes === 0) && (b.pushes === 0))
+                {
+                    continue;
+                }
+                if (b.pushes < 10)
+                {
+                    pushAway(a, b);
+                    b.pushes++;
+                    moves++;
+                    queue.push(b);
+                }
+            }
+        }
+        return moves;
+    };
+
+    // Nombre de paires d'objets / groupes qui se chevauchent (0 = zone de travail propre)
+    this.countOverlaps = function()
+    {
+        var units = computeUnits(ctx);
+        var n = 0;
+        for (var i = 0; i < units.length; i++)
+        {
+            for (var j = i + 1; j < units.length; j++)
+            {
+                if (rectsOverlap(units[i].rect, units[j].rect, 0))
+                {
+                    n++;
+                }
+            }
+        }
+        return n;
+    };
+
+    // Zone libre pour un nouvel objet ? (rect : {x, y, w, h} en coordonnées du monde)
+    this.isRectFree = function(rect)
+    {
+        var units = computeUnits(ctx);
+        for (var i = 0; i < units.length; i++)
+        {
+            if (rectsOverlap(rect, units[i].rect, 0))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
 
     var draggingList = null;
 
