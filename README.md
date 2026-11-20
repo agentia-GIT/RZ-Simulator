@@ -1,5 +1,8 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.0.3 — boutons configuration / lien / diagnostic
+- Trois boutons à droite des objets : menu de configuration, prise RJ45 (lien), diagnostic réseau.
+
 ## Version 2.0.2 — marge haute, prise RJ45, sortie de groupe
 - Marge sous l'en-tête ; bouton prise RJ45 (créer un lien) sur le côté droit des objets ; clic droit maintenu pour sortir un objet d'un groupe (infobulle d'aide).
 

@@ -290,6 +290,7 @@ var UIManager = function()
     // Prise RJ45 (créer un lien), infobulles et sortie d'un groupe au clic droit maintenu
     var RJ_SIZE = 20;
     var RJ_GAP = 5;
+    var RJ_SPACE = 4;
     var hoverHost = null;
     var rightDrag = null;
     var suppressContext = false;
@@ -446,13 +447,60 @@ var UIManager = function()
         return {x: (event.clientX - bb.left) * (cv.width / bb.width) / zz, y: (event.clientY - bb.top) * (cv.height / bb.height) / zz};
     }
 
-    function rjRect(host)
+    // Colonne de boutons sur le côté droit d'un objet : configuration (menu), lien (prise RJ45), diagnostic
+    function btnRects(host)
     {
         var r = host.getDrawable().getRect();
-        return {x: r.x + r.width + RJ_GAP, y: r.y + (r.height - RJ_SIZE) / 2, w: RJ_SIZE, h: RJ_SIZE};
+        var kinds = ["menu", "link"];
+        if (host.getConnectable().getIpMode() !== IPMODE_NOIP)
+        {
+            kinds.push("diag");
+        }
+        var n = kinds.length;
+        var total = n * RJ_SIZE + (n - 1) * RJ_SPACE;
+        var top = r.y + (r.height - total) / 2;
+        // Colonne centrée sur l'objet : le bouton « lien » est toujours à mi-hauteur
+        if (n === 2)
+        {
+            top = r.y + r.height / 2 - RJ_SIZE - RJ_SPACE / 2;
+        }
+        else
+        {
+            top = r.y + r.height / 2 - RJ_SIZE * 1.5 - RJ_SPACE;
+        }
+        var list = [];
+        for (var i = 0; i < n; i++)
+        {
+            list.push({kind: kinds[i], x: r.x + r.width + RJ_GAP, y: top + i * (RJ_SIZE + RJ_SPACE), w: RJ_SIZE, h: RJ_SIZE});
+        }
+        return list;
     }
 
-    // Équipements dont la prise RJ45 est affichée : le sélectionné et celui qui est survolé
+    function btnRect(host, kind)
+    {
+        var l = btnRects(host);
+        for (var i = 0; i < l.length; i++)
+        {
+            if (l[i].kind === kind) { return l[i]; }
+        }
+        return null;
+    }
+
+    // Place la zone cliquable du menu (ancienne poignée en haut à droite) sur le bouton de configuration
+    function placeElemRect()
+    {
+        var sel = network.getSelected();
+        if ((elemRect !== null) && (sel instanceof Host))
+        {
+            var m = btnRect(sel, "menu");
+            elemRect.X = m.x;
+            elemRect.Y = m.y;
+            elemRect.W = m.w;
+            elemRect.H = m.h;
+        }
+    }
+
+    // Équipements dont les boutons sont affichés : le sélectionné et celui qui est survolé
     function rjHosts()
     {
         var list = [];
@@ -472,15 +520,19 @@ var UIManager = function()
         return list;
     }
 
-    function rjHostAt(X, Y)
+    function btnAt(X, Y)
     {
         var list = rjHosts();
         for (var i = 0; i < list.length; i++)
         {
-            var r = rjRect(list[i]);
-            if ((X >= r.x - 2) && (X <= r.x + r.w + 2) && (Y >= r.y - 2) && (Y <= r.y + r.h + 2))
+            var rects = btnRects(list[i]);
+            for (var k = 0; k < rects.length; k++)
             {
-                return list[i];
+                var r = rects[k];
+                if ((X >= r.x - 2) && (X <= r.x + r.w + 2) && (Y >= r.y - 2) && (Y <= r.y + r.h + 2))
+                {
+                    return {host: list[i], kind: r.kind};
+                }
             }
         }
         return null;
@@ -488,8 +540,59 @@ var UIManager = function()
 
     this.isOverRj45 = function(X, Y)
     {
-        return rjHostAt(X, Y) !== null;
+        return btnAt(X, Y) !== null;
     };
+
+    function selectHostForButton(host)
+    {
+        hideAllMenus();
+        if (multiselect !== null)
+        {
+            multiselect.clear();
+        }
+        if (network.getSelected() !== host)
+        {
+            var r = host.getDrawable().getRect();
+            _self.click(r.x + r.width / 2, r.y + r.height / 2);
+        }
+        return (network.getSelected() === host);
+    }
+
+    function buttonAction(b)
+    {
+        if (b.kind === "link")
+        {
+            startLinkFrom(b.host);
+        }
+        else if (b.kind === "menu")
+        {
+            var wasOpen = (network.getSelected() === b.host) && b.host.getMenu().getVisible();
+            if (wasOpen)
+            {
+                hideAllMenus();
+                state = STATE_ELEMENT_SELECTED_MOUSE_UP;
+                return;
+            }
+            if (!selectHostForButton(b.host) || (elemRect === null))
+            {
+                return;
+            }
+            var menu = b.host.getMenu();
+            if (menu !== null)
+            {
+                _self.click(elemRect.X + 3, elemRect.Y + 3);
+                menu.setPos(elemRect.X + elemRect.W + 6, elemRect.Y);
+                menu.clampToViewport();
+            }
+        }
+        else if (b.kind === "diag")
+        {
+            if (selectHostForButton(b.host))
+            {
+                networkDiagnostics(b.host.id);
+            }
+        }
+    }
 
     // Même action que « Créer un lien » du menu de l'objet
     function startLinkFrom(host)
@@ -594,18 +697,21 @@ var UIManager = function()
         if (hoverHost !== null)
         {
             var hr = hoverHost.getDrawable().getRect();
-            keep = (p.x >= hr.x - 2) && (p.x <= hr.x + hr.width + RJ_GAP + RJ_SIZE + 2) && (p.y >= hr.y - 2) && (p.y <= hr.y + hr.height + 2) && !network.isHostHidden(hoverHost);
+            var hb = btnRects(hoverHost);
+            var topY = Math.min(hr.y, hb[0].y) - 2;
+            var botY = Math.max(hr.y + hr.height, hb[hb.length - 1].y + RJ_SIZE) + 2;
+            keep = (p.x >= hr.x - 2) && (p.x <= hr.x + hr.width + RJ_GAP + RJ_SIZE + 2) && (p.y >= topY) && (p.y <= botY) && !network.isHostHidden(hoverHost);
         }
         if (!keep)
         {
             var hit = detectClick(p.x, p.y);
             hoverHost = ((hit !== null) && (hit.getObject() instanceof Drawable)) ? hit.getObject().getOwner() : null;
         }
-        var overRj = rjHostAt(p.x, p.y);
-        cv.style.cursor = (overRj !== null) ? "pointer" : "";
-        if (overRj !== null)
+        var overBtn = btnAt(p.x, p.y);
+        cv.style.cursor = (overBtn !== null) ? "pointer" : "";
+        if (overBtn !== null)
         {
-            wantTip(_("Create Link"), event);
+            wantTip((overBtn.kind === "menu") ? _("Configuration menu") : ((overBtn.kind === "diag") ? _("Network diagnostics") : _("Create Link")), event);
         }
         else if ((hoverHost !== null) && (hoverHost.getGroup() !== null) && (state !== STATE_CREATING_LINK))
         {
@@ -724,12 +830,12 @@ var UIManager = function()
         dragMoved = false;
         rjDown = false;
         var pw = eventToWorld(event);
-        var rjh = rjHostAt(pw.x, pw.y);
-        if (rjh !== null)
+        var btn = btnAt(pw.x, pw.y);
+        if (btn !== null)
         {
             event.preventDefault();
             rjDown = true;
-            startLinkFrom(rjh);
+            buttonAction(btn);
             return;
         }
         var canvas = document.getElementById("simcanvas");
@@ -918,6 +1024,7 @@ var UIManager = function()
         var rect = e.getDrawable().getRect();
         elemRect = new UIRectangle(switchSelectedMenu, e.getMenu(), _self, rect.x + rect.width - 10, rect.y, 10, 10, 50);
         _self.addClickable(elemRect);
+        placeElemRect();
     }
 
     function selectLink(l)
@@ -940,10 +1047,7 @@ var UIManager = function()
         // Seul un équipement (Host) a un Drawable ; un lien sélectionné n'en a pas
         if ((network.getSelected() instanceof Host) && (elemRect !== null))
         {
-            var rect = network.getSelected().getDrawable().getRect();
-
-            elemRect.X = rect.x + rect.width - 10;
-            elemRect.Y = rect.y;
+            placeElemRect();
         }
     };
 
@@ -1520,11 +1624,6 @@ var UIManager = function()
             ctx.strokeStyle = "rgba(100,100,100,0.75)";
             ctx.lineWidth = 5;
             ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
-            ctx.fillStyle = "rgba(255,255,255,0.75)";
-            ctx.strokeStyle = "rgba(255,255,255,0.75)";
-            ctx.fillRect(elemRect.X, elemRect.Y, elemRect.W, elemRect.H);
-            ctx.lineWidth = 2;
-            ctx.strokeRect(elemRect.X, elemRect.Y, elemRect.W, elemRect.H);
         }
         else if (((state === STATE_LINE_SELECTED) || (state === STATE_LINE_MENU_VISIBLE)) && (network.getSelected() instanceof Link))
         {
@@ -1569,36 +1668,100 @@ var UIManager = function()
         ctx.closePath();
     }
 
-    // Petit bouton « prise RJ45 » : démarre la création d'un lien
+    function drawGear(ctx, cx, cy, col)
+    {
+        ctx.fillStyle = col;
+        for (var t = 0; t < 8; t++)
+        {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(t * Math.PI / 4);
+            ctx.fillRect(-1.6, -7, 3.2, 4);
+            ctx.restore();
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+    }
+
+    function drawRj45(ctx, r, hot)
+    {
+        var bx = r.x + 4;
+        var by = r.y + 5;
+        ctx.fillStyle = "#0f4c75";
+        ctx.fillRect(bx, by, 12, 11);
+        ctx.fillStyle = hot ? "#e3f3ff" : "#ffffff";
+        ctx.fillRect(bx + 3.5, by, 5, 3.5);
+        ctx.fillStyle = "#f5b82e";
+        for (var k = 0; k < 6; k++)
+        {
+            ctx.fillRect(bx + 1.4 + k * 1.75, by + 5, 1.05, 4.5);
+        }
+    }
+
+    // Loupe avec une courbe de signal : diagnostic réseau
+    function drawDiag(ctx, r, col)
+    {
+        var cx = r.x + 9;
+        var cy = r.y + 9;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5.6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(cx + 4, cy + 4);
+        ctx.lineTo(r.x + 16.5, r.y + 16.5);
+        ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 3.6, cy + 0.6);
+        ctx.lineTo(cx - 1.6, cy + 0.6);
+        ctx.lineTo(cx - 0.4, cy - 2.4);
+        ctx.lineTo(cx + 1.2, cy + 2.4);
+        ctx.lineTo(cx + 2.2, cy + 0.6);
+        ctx.lineTo(cx + 3.6, cy + 0.6);
+        ctx.stroke();
+    }
+
+    // Boutons sur le côté droit de l'objet : configuration, lien (prise RJ45), diagnostic réseau
     function renderRj45(ctx)
     {
         var list = rjHosts();
         for (var i = 0; i < list.length; i++)
         {
-            var r = rjRect(list[i]);
-            var hot = (move_X >= r.x) && (move_X <= r.x + r.w) && (move_Y >= r.y) && (move_Y <= r.y + r.h);
-            ctx.save();
-            roundRectPath(ctx, r.x, r.y, r.w, r.h, 5);
-            ctx.fillStyle = hot ? "#e3f3ff" : "rgba(255,255,255,0.95)";
-            ctx.fill();
-            ctx.lineWidth = 1.5;
-            ctx.strokeStyle = hot ? "#1b8bd9" : "#0f4c75";
-            ctx.stroke();
-            // Corps de la prise
-            var bx = r.x + 4;
-            var by = r.y + 5;
-            ctx.fillStyle = "#0f4c75";
-            ctx.fillRect(bx, by, 12, 11);
-            // Détrompeur (encoche du haut)
-            ctx.fillStyle = hot ? "#e3f3ff" : "#ffffff";
-            ctx.fillRect(bx + 3.5, by, 5, 3.5);
-            // Contacts dorés
-            ctx.fillStyle = "#f5b82e";
-            for (var k = 0; k < 6; k++)
+            var rects = btnRects(list[i]);
+            for (var j = 0; j < rects.length; j++)
             {
-                ctx.fillRect(bx + 1.4 + k * 1.75, by + 5, 1.05, 4.5);
+                var r = rects[j];
+                var hot = (move_X >= r.x) && (move_X <= r.x + r.w) && (move_Y >= r.y) && (move_Y <= r.y + r.h);
+                var col = hot ? "#1b8bd9" : "#0f4c75";
+                ctx.save();
+                roundRectPath(ctx, r.x, r.y, r.w, r.h, 5);
+                ctx.fillStyle = hot ? "#e3f3ff" : "rgba(255,255,255,0.95)";
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = col;
+                ctx.stroke();
+                if (r.kind === "menu")
+                {
+                    drawGear(ctx, r.x + 10, r.y + 10, col);
+                }
+                else if (r.kind === "link")
+                {
+                    drawRj45(ctx, r, hot);
+                }
+                else
+                {
+                    drawDiag(ctx, r, col);
+                }
+                ctx.restore();
             }
-            ctx.restore();
         }
     }
 

@@ -4,6 +4,9 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.0.3
+- **Colonne de boutons sur le côté droit des objets** (survolés ou sélectionnés) : configuration (le menu de l'objet, qui remplace l'ancien petit carré du coin supérieur droit, supprimé), lien (prise RJ45) en dessous, puis diagnostic réseau (uniquement pour les objets qui ont une adresse IP). Infobulle sur chaque bouton.
+
 ## 2.0.2
 - **Marge en haut de la zone de travail** : les objets et les noms de groupes ne peuvent plus passer sous l'en-tête (ils restaient inaccessibles). La marge s'applique au déplacement d'un objet, d'une sélection ou d'un groupe, à la création/dépôt d'un objet et à l'ouverture d'un fichier (le réseau est décalé d'un bloc si besoin). Relâcher le bouton au-dessus de l'en-tête termine maintenant correctement le déplacement.
 - **Prise RJ45** : un petit bouton en forme de prise RJ45 apparaît sur le côté droit d'un objet (survolé ou sélectionné). Il lance la création d'un lien, comme « Créer un lien » du menu.

@@ -44,6 +44,7 @@ var fr_FR = {
     "Delete element": "Supprimer",
     "Edit Name / Group": "Modifier le nom / groupe",
     "Create Link": "Créer un lien",
+    "Configuration menu": "Menu de configuration",
     "To take this object out of its group: hold the right mouse button and drag it outside the group": "Pour sortir cet objet du groupe : maintenez le clic droit enfoncé et déplacez-le à l'extérieur du groupe",
     "Network diagnostics": "Diagnostic réseau",
     "Edit Gateways": "Modifier les passerelles",
