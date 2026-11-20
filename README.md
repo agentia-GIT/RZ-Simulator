@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.2.0 — ping visuel vers Internet, menu moderne par défaut
+
+Succès (vert) ou échec (rouge) du ping affiché sur le nuage Internet ; menu moderne activé par défaut, à moitié caché, qui glisse au survol et remonte au repos.
+
 ## Version 2.1.0 — groupes automatiques, zone Internet, menu moderne
 
 Création automatique d'un groupe en déposant un objet sur un autre ; renommage par double clic (groupes et objets) ; zone Internet (nuage, menu « Autre ») avec liste de sites/IP fictifs pour les tests de ping ; menu moderne activable par interrupteur.

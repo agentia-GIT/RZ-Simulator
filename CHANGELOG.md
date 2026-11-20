@@ -4,6 +4,10 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.2.0
+- **Ping vers la zone Internet : retour visuel** — réussite = ondes et halo verts autour du nuage avec une pastille « ✓ Ping réussi · adresse » ; échec = ondes rouges et pastille « ✗ Ping échoué · adresse » (par exemple routeur sans adresse IP fictive côté WAN, zone non reliée, ou adresse absente de la liste du nuage). Vaut aussi pour le traceroute.
+- **Menu moderne par défaut**, à moitié caché sous l'en-tête : il glisse vers le bas au survol (ou quand une carte est ouverte) pour apparaître en entier, et remonte quand il est inactif. Le choix classique/moderne reste mémorisé via l'interrupteur.
+
 ## 2.1.0
 - **Création automatique de groupe** : déplacer un objet sur un autre objet (tous deux hors groupe) crée un groupe, avec un nom aléatoire (« Groupe 123 »).
 - **Renommage direct par double clic gauche** (comme le standard) : double clic sur l'étiquette d'un groupe ou sur le nom d'un objet → saisie directe sur place (Entrée valide, Échap annule). Le déplacement du groupe par son étiquette est conservé ; double clic sur l'icône d'un groupe replié = le déplier.

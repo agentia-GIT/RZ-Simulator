@@ -5,8 +5,8 @@
  * selon l'interrupteur de la barre d'outils.
  */
 
-var NS_MODERN_KEY = "networksimulator.modernmenu";
-var NS_MODERN_EXTRA = 56;   // hauteur réservée sous l'en-tête par la barre du menu moderne (px écran)
+var NS_MODERN_KEY = "networksimulator.modernmenu.v2";   // v2 : le menu moderne est désormais le menu par défaut
+var NS_MODERN_EXTRA = 36;   // hauteur réservée sous l'en-tête par la barre du menu moderne (px écran)
 
 // Bas de la zone masquée par l'en-tête fixe (et par la barre du menu moderne quand elle est affichée), en px écran
 function nsHeaderBottom()
@@ -34,8 +34,8 @@ var ModernMenu =
     init: function(menu)
     {
         ModernMenu.source = menu;
-        var on = false;
-        try { on = (window.localStorage.getItem(NS_MODERN_KEY) === "1"); } catch (e) {}
+        var on = true;   // menu moderne par défaut
+        try { var saved = window.localStorage.getItem(NS_MODERN_KEY); if (saved !== null) { on = (saved === "1"); } } catch (e) {}
         uitranslation.addObserver({localeChanged: function() { ModernMenu.rebuild(); }});
         document.addEventListener("mousedown", function(ev)
         {
@@ -51,6 +51,28 @@ var ModernMenu =
         }, false);
         window.addEventListener("resize", function() { ModernMenu.placePanel(); });
         ModernMenu.setEnabled(on, true);
+    },
+
+    hideTimer: null,
+
+    reveal: function()
+    {
+        if (ModernMenu.hideTimer !== null) { window.clearTimeout(ModernMenu.hideTimer); ModernMenu.hideTimer = null; }
+        if (ModernMenu.dockEl !== null) { ModernMenu.dockEl.classList.remove("ns-md-peek"); }
+    },
+
+    // La barre remonte après un court moment d'inactivité (pas tant qu'une carte est ouverte ou survolée)
+    scheduleHide: function()
+    {
+        if (ModernMenu.hideTimer !== null) { window.clearTimeout(ModernMenu.hideTimer); }
+        ModernMenu.hideTimer = window.setTimeout(function()
+        {
+            ModernMenu.hideTimer = null;
+            var d = ModernMenu.dockEl;
+            if ((d === null) || (ModernMenu.openIndex >= 0)) { return; }
+            if (d.matches(":hover") || d.contains(document.activeElement)) { return; }
+            d.classList.add("ns-md-peek");
+        }, 700);
     },
 
     isEnabled: function()
@@ -182,6 +204,13 @@ var ModernMenu =
             ModernMenu.dockEl.setAttribute("id", "nsmodern");
             ModernMenu.dockEl.setAttribute("class", "ns-modern-dock");
             ModernMenu.dockEl.setAttribute("role", "navigation");
+            ModernMenu.dockEl.classList.add("ns-md-peek");
+            // Barre à moitié cachée : elle glisse vers le bas quand on la survole ou qu'on la utilise,
+            // et remonte quand elle est inactive
+            ModernMenu.dockEl.addEventListener("mouseenter", ModernMenu.reveal, false);
+            ModernMenu.dockEl.addEventListener("focusin", ModernMenu.reveal, false);
+            ModernMenu.dockEl.addEventListener("mouseleave", ModernMenu.scheduleHide, false);
+            ModernMenu.dockEl.addEventListener("focusout", ModernMenu.scheduleHide, false);
             document.body.appendChild(ModernMenu.dockEl);
         }
         var cards = ModernMenu.cards();
@@ -210,6 +239,7 @@ var ModernMenu =
             items[index].classList.add("ns-md-open");
             items[index].firstChild.setAttribute("aria-expanded", "true");
             ModernMenu.openIndex = index;
+            ModernMenu.reveal();
             ModernMenu.placePanel();
         }
     },
@@ -243,5 +273,6 @@ var ModernMenu =
             open[i].firstChild.setAttribute("aria-expanded", "false");
         }
         ModernMenu.openIndex = -1;
+        ModernMenu.scheduleHide();
     }
 };

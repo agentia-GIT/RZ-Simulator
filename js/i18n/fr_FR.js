@@ -259,6 +259,8 @@ var fr_FR = {
     "Animation": "Animation",
     "Dark mode": "Mode sombre",
     "Modern menu": "Menu moderne",
+    "Ping OK": "Ping réussi",
+    "Ping failed": "Ping échoué",
     "Pin the menu": "Épingler le menu",
     "Unpin the menu": "Désépingler le menu",
     "Click to add, or drag onto the work area": "Cliquer pour ajouter, ou glisser sur la zone de travail",

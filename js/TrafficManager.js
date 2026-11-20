@@ -253,6 +253,13 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         if (forme)
         {
             message.decreaseTTL();
+            // Un routeur qui ne sait pas joindre un site Internet déclaré (pas d'adresse côté WAN, zone non reliée…) : échec visible
+            var icmpcmd = message.getData().command;
+            if (!myip && (connectable.getOwner().getType() === "router") && ((icmpcmd === "ping") || (icmpcmd === "traceroute")) &&
+                (connectable.getDstMAC(message.getDestinationIP()) === null))
+            {
+                network.markInternet(message.getDestinationIP(), false);
+            }
         }
         switch (message.getData().command)
         {
@@ -480,11 +487,16 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
             return;
         }
         var site = connectable.getOwner().findSiteByIP(message.getDestinationIP());
+        var cmd = message.getData().command;
+        if ((cmd === "ping") || (cmd === "traceroute"))
+        {
+            // Le message est arrivé jusqu'à la zone Internet : réussite si l'adresse existe, échec sinon
+            connectable.getOwner().flashInternet(site !== null, message.getDestinationIP());
+        }
         if (site === null)
         {
             return;
         }
-        var cmd = message.getData().command;
         var data = null;
         if (cmd === "ping")
         {
@@ -624,6 +636,7 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
               }
               else {
                 addDiagnosticInfo(_("Network unreachable: ") + dstip);
+                network.markInternet(dstip, false);
               }
           }
         }

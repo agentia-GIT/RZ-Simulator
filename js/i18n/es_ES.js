@@ -238,6 +238,8 @@ var es_ES ={
     "Animation": "Animación",
     "Dark mode": "Modo oscuro",
     "Modern menu": "Menú moderno",
+    "Ping OK": "Ping correcto",
+    "Ping failed": "Ping fallido",
     "Pin the menu": "Fijar el menú",
     "Unpin the menu": "Desfijar el menú",
     "Click to add, or drag onto the work area": "Haz clic para añadir o arrastra al área de trabajo",

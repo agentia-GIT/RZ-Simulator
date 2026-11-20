@@ -866,6 +866,79 @@ var Host = function(type, ports)
         return connectable;
     };
     
+    // Zone Internet : retour visuel d'un ping / traceroute (vert = réussi, rouge = échec)
+    var inetStatus = null;
+    var INET_STATUS_MS = 2600;
+
+    this.flashInternet = function(ok, ip)
+    {
+        inetStatus = {ok: (ok === true), ip: ip || "", t: Date.now()};
+    };
+
+    this.drawInternetStatus = function(ctx)
+    {
+        if (inetStatus === null)
+        {
+            return;
+        }
+        var age = Date.now() - inetStatus.t;
+        if (age >= INET_STATUS_MS)
+        {
+            inetStatus = null;
+            return;
+        }
+        var r = drawable.getRect();
+        var cx = r.x + r.width / 2;
+        var cy = r.y + r.height / 2;
+        var col = inetStatus.ok ? "31,168,79" : "217,48,37";
+        var fade = (age < INET_STATUS_MS - 600) ? 1 : (INET_STATUS_MS - age) / 600;
+        ctx.save();
+        // Ondes qui partent du nuage
+        for (var i = 0; i < 3; i++)
+        {
+            var p = (age - i * 260) / 1100;
+            if ((p > 0) && (p < 1))
+            {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r.width * 0.4 + p * 46, 0, Math.PI * 2);
+                ctx.lineWidth = 4 * (1 - p) + 1;
+                ctx.strokeStyle = "rgba(" + col + "," + (0.85 * (1 - p)) + ")";
+                ctx.stroke();
+            }
+        }
+        // Halo
+        var g = ctx.createRadialGradient(cx, cy, r.width * 0.2, cx, cy, r.width * 0.75);
+        g.addColorStop(0, "rgba(" + col + "," + (0.35 * fade) + ")");
+        g.addColorStop(1, "rgba(" + col + ",0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r.width * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+        // Pastille au-dessus du nuage : coche ou croix + adresse
+        var label = (inetStatus.ok ? "\u2713 " : "\u2717 ") + (inetStatus.ok ? _("Ping OK") : _("Ping failed")) + (inetStatus.ip ? " \u00b7 " + inetStatus.ip : "");
+        ctx.font = "bold 13px sans-serif";
+        var w = ctx.measureText(label).width + 20;
+        var rise = Math.min(age, 300) / 300;
+        var by = r.y - 12 - 8 * rise;
+        ctx.globalAlpha = fade * rise;
+        ctx.fillStyle = "rgb(" + col + ")";
+        var bx = cx - w / 2;
+        ctx.beginPath();
+        var rad = 11;
+        ctx.moveTo(bx + rad, by - 11);
+        ctx.arcTo(bx + w, by - 11, bx + w, by + 11, rad);
+        ctx.arcTo(bx + w, by + 11, bx, by + 11, rad);
+        ctx.arcTo(bx, by + 11, bx, by - 11, rad);
+        ctx.arcTo(bx, by - 11, bx + w, by - 11, rad);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, cx, by + 1);
+        ctx.restore();
+    };
+
     this.getDrawable = function() 
     {
         return drawable;

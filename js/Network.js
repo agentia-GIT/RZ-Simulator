@@ -202,6 +202,23 @@ var Network = function(imgs, context, w, h)
         return c.id;
     };
 
+    // Retour visuel sur les zones Internet qui déclarent cette adresse (ou sur toutes si rien ne correspond et que ok est faux)
+    this.markInternet = function(ip, ok)
+    {
+        var keys = Object.keys(elements);
+        var done = false;
+        for (var i = 0; i < keys.length; i++)
+        {
+            var h = elements[keys[i]];
+            if ((h.getType() === "internet") && (h.findSiteByIP(ip) !== null))
+            {
+                h.flashInternet(ok, ip);
+                done = true;
+            }
+        }
+        return done;
+    };
+
     // Adresse IP d'un nom de site déclaré dans une zone Internet (null s'il est inconnu)
     this.resolveInternetName = function(domain)
     {
@@ -1719,6 +1736,10 @@ var Network = function(imgs, context, w, h)
             if (!_self.isHostHidden(elements[keys[i]]))
             {
                 elements[keys[i]].getDrawable().draw(ctx);
+                if (elements[keys[i]].getType() === "internet")
+                {
+                    elements[keys[i]].drawInternetStatus(ctx);
+                }
             }
         }
         
