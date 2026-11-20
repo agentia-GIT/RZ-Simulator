@@ -97,13 +97,23 @@ var FileControls =
     fileWindow: null
 };
 
+// Interrupteur « menu moderne » : à côté du mode sombre
+var ModernControls =
+{
+    modernWindow: null,
+    toggle: function(on)
+    {
+        ModernMenu.setEnabled(on);
+    }
+};
+
 var controlsLayoutBusy = false;
 var HEADER_INNER_HEIGHT = 53; // hauteur utile de l'en-tête (56 px moins son filet inférieur)
 
 // Les quatre fenêtres de contrôle sont dans l'en-tête, à droite du titre, côte à côte et centrées.
 function positionControlWindows()
 {
-    var wins = [AnimationControls.controlsWindow, ZoomControls.zoomWindow, DarkControls.darkWindow, FileControls.fileWindow];
+    var wins = [AnimationControls.controlsWindow, ZoomControls.zoomWindow, DarkControls.darkWindow, ModernControls.modernWindow, FileControls.fileWindow];
     var k;
     for (k = 0; k < wins.length; k++)
     {
@@ -177,6 +187,15 @@ function createControlsWindow()
     var dc = '<label class="ns-switch" title="' + _("Dark mode") + '"><input type="checkbox" id="darkswitch" role="switch" aria-label="' + _("Dark mode") + '" onchange="DarkControls.toggle(this.checked);"' + (NSTheme.dark ? ' checked' : '') + ' /><span class="ns-slider"></span></label>';
     d.setControls(dc);
 
+    // Menu moderne : interrupteur à côté du mode sombre (menu classique ou menu moderne)
+    var mm = new UIWindow("modernwindow", "Modern menu", 120, 50, false, 1.0);
+    ModernControls.modernWindow = mm;
+    mm.setFixed(true);
+    mm.setCompact(true);
+    mm.setMinWidth(0);
+    var mc = '<span class="ns-switchlabel">' + escapeHTML(_("Modern menu")) + '</span><label class="ns-switch" title="' + escapeHTML(_("Modern menu")) + '"><input type="checkbox" id="modernswitch" role="switch" aria-label="' + escapeHTML(_("Modern menu")) + '" onchange="ModernControls.toggle(this.checked);"' + (ModernMenu.isEnabled() ? ' checked' : '') + ' /><span class="ns-slider"></span></label>';
+    mm.setControls(mc);
+
     // Sauvegarde / restauration : à droite du mode sombre
     var f = new UIWindow("filewindow", "File", 90, 50, false, 1.0);
     FileControls.fileWindow = f;
@@ -190,13 +209,15 @@ function createControlsWindow()
     a.setLayoutHook(positionControlWindows);
     z.setLayoutHook(positionControlWindows);
     d.setLayoutHook(positionControlWindows);
+    mm.setLayoutHook(positionControlWindows);
     f.setLayoutHook(positionControlWindows);
     a.render();
     z.render();
     d.render();
+    mm.render();
     f.render();
     // Dans l'en-tête : sans barre de titre (style plat), voir « .ns-inheader » dans theme.css
-    ["controlswindow", "zoomwindow", "darkwindow", "filewindow"].forEach(function(id)
+    ["controlswindow", "zoomwindow", "darkwindow", "modernwindow", "filewindow"].forEach(function(id)
     {
         var el = document.getElementById(id);
         if (el !== null) { el.classList.add("ns-inheader"); }

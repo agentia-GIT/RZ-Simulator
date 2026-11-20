@@ -153,6 +153,12 @@ var UIMenu = function(description, X,Y, fixed)
         return section;
     };
 
+    // Sections du menu (lecture seule) : le menu moderne en reprend le contenu
+    this.getSections = function()
+    {
+        return sections;
+    };
+
     // cX, cY : coordonnées de la zone de travail ; converties en pixels de la page (zoom et densité d'écran)
     this.setPos = function(cX, cY)
     {

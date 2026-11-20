@@ -116,6 +116,17 @@ var Drawable = function(c_owner)
         return {cx: cx, top: top, boxX: cx - boxW / 2, boxY: top - 2, boxW: boxW, boxH: boxH};
     }
 
+    // Rectangle de la ligne du nom dans le libellé (coordonnées du canvas) : un clic dessus permet de le modifier
+    this.getNameRect = function(ctx)
+    {
+        if (image === null || !ctx)
+        {
+            return null;
+        }
+        var m = measureInfo(ctx, getInfoParts());
+        return {x: X + m.boxX, y: Y + m.boxY, w: m.boxW, h: LINE_H + 4};
+    };
+
     // Rectangle englobant l'équipement ET son libellé (coordonnées du canvas)
     this.getBounds = function(ctx)
     {

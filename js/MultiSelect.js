@@ -527,10 +527,35 @@ var MultiSelect = function()
             }
             var pt = toWorld(ev);
             var name = network.getGroupLabelAt(pt.x, pt.y);
+            var inRect = function(r) { return (r !== null) && (pt.x >= r.x) && (pt.x <= r.x + r.w) && (pt.y >= r.y) && (pt.y <= r.y + r.h); };
             if ((name !== null) && network.isGroupCollapsed(name))
             {
-                selection = [];
-                network.toggleGroup(name);
+                var ic = network.getCollapsedIconRect(name);
+                if ((ic !== null) && (pt.x >= ic.x) && (pt.x <= ic.x + ic.width) && (pt.y >= ic.y) && (pt.y <= ic.y + ic.height))
+                {
+                    // Double-clic sur l'icône G d'un groupe replié : le groupe est déplié
+                    selection = [];
+                    network.toggleGroup(name);
+                }
+                else
+                {
+                    uimanager.editGroupName(name);
+                }
+                ev.preventDefault();
+                return;
+            }
+            if ((name !== null) && inRect(network.getGroupNameRect(name)))
+            {
+                // Double-clic sur le nom d'un groupe : saisie directe
+                uimanager.editGroupName(name);
+                ev.preventDefault();
+                return;
+            }
+            var nameHost = (name === null) ? network.getNameHostAt(pt.x, pt.y) : null;
+            if (nameHost !== null)
+            {
+                // Double-clic sur le nom d'un objet : saisie directe
+                uimanager.editHostName(nameHost);
                 ev.preventDefault();
             }
         }, false);

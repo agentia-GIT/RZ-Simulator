@@ -105,7 +105,7 @@ function getSpawnPoint()
     // pixels de l'écran -> coordonnées de la zone de travail (densité d'écran et zoom)
     var scale = (canvas.width / bbox.width) / network.getZoom();
     // Les objets apparaissent en haut à gauche de la zone visible, sous l'en-tête fixe
-    var HEADER_BOTTOM = 59;
+    var HEADER_BOTTOM = nsHeaderBottom() + 3;
     var canvasLeft = bbox.left + getPageScrollX();
     var canvasTop = bbox.top + getPageScrollY();
     var startX = (getPageScrollX() + nsLeftInset() + 140 - canvasLeft) * scale;
@@ -175,6 +175,9 @@ function newElement(type, pos)
             break;
         case "accesspoint":
             id = network.createAccessPoint(p.x, p.y);
+            break;
+        case "internet":
+            id = network.createInternet(p.x, p.y);
             break;
     }
     // Déposé à la souris : l'objet est centré sous le pointeur

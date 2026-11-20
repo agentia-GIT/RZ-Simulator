@@ -63,6 +63,75 @@ function saveNameGroup(id)
     removeBodyDiv('divbk');    
 }
 
+// ---- Zone Internet : liste des sites et adresses IP fictifs
+function editInternetSites(id)
+{
+    createBkDiv();
+    var host = network.getElement(id);
+    var html = '<table style="width:100%;font-size:0.95em;"><thead><tr><th style="text-align:left;">' + escapeHTML(_("Site or address")) + '</th><th style="text-align:left;">' + escapeHTML(_("IP address")) + '</th><th></th></tr></thead>';
+    html += '<tbody id="inetlist">' + internetSitesRows(host, id) + '</tbody></table>';
+    html += '<p style="margin-top:10px;"><input type="text" id="inetname" placeholder="' + escapeHTML(_("Site or address")) + '" style="width:44%;" /> ';
+    html += '<input type="text" id="inetip" placeholder="' + escapeHTML(_("IP (optional)")) + '" style="width:30%;" /> ';
+    html += '<input type="button" id="inetadd" value="' + escapeHTML(_("Add")) + '" onclick="inetAddSite(' + id + ');" /></p>';
+    html += '<div id="inetmsg" style="min-height:1.3em;color:#b3261e;font-size:.9em;"></div>';
+    html += '<div class="ns-hint">' + escapeHTML(_("These sites answer to ping from the routers linked to this Internet zone.")) + '</div>';
+    var controls = '<p><input type="button" id="cancel" value="' + escapeHTML(_("Exit")) + '" onclick="closeInternetSites();" /></p>';
+    var w = new UIWindow('divinternetsites', _('Internet sites'), 460, 360, false, 1.0);
+    w.setContent(html);
+    w.setControls(controls);
+    w.render();
+}
+
+function internetSitesRows(host, id)
+{
+    var sites = host.getSites();
+    var rows = "";
+    for (var i = 0; i < sites.length; i++)
+    {
+        rows += '<tr><td>' + escapeHTML(sites[i].name) + '</td><td>' + escapeHTML(sites[i].ip) + '</td>';
+        rows += '<td style="text-align:right;"><input type="button" value="' + escapeHTML(_("Remove")) + '" onclick="inetRemoveSite(' + id + ',' + i + ');" /></td></tr>';
+    }
+    if (sites.length === 0)
+    {
+        rows = '<tr><td colspan="3"><em>' + escapeHTML(_("No site: nothing answers.")) + '</em></td></tr>';
+    }
+    return rows;
+}
+
+function inetRefresh(id)
+{
+    var body = document.getElementById("inetlist");
+    if (body !== null)
+    {
+        body.innerHTML = internetSitesRows(network.getElement(id), id);
+    }
+}
+
+function inetAddSite(id)
+{
+    var host = network.getElement(id);
+    var err = host.addSite(document.getElementById("inetname").value, document.getElementById("inetip").value);
+    document.getElementById("inetmsg").textContent = (err === null) ? "" : err;
+    if (err === null)
+    {
+        document.getElementById("inetname").value = "";
+        document.getElementById("inetip").value = "";
+        inetRefresh(id);
+    }
+}
+
+function inetRemoveSite(id, index)
+{
+    network.getElement(id).removeSite(index);
+    inetRefresh(id);
+}
+
+function closeInternetSites()
+{
+    uimanager.getWindow("divinternetsites").dispose();
+    removeBodyDiv('divbk');
+}
+
 function networkDiagnostics(id)
 {
     createBkDiv();
@@ -294,13 +363,111 @@ var Host = function(type, ports)
     var _self = this;
     var ports = ports;
     var menu = null;
-    var name = type + " " + this.id;
+    var name = (type === "internet") ? "Internet" : (type + " " + this.id);
     var group = null;
     // Paramètres Wi-Fi : borne = réseau diffusé ; ordinateur / imprimante = profil de connexion
     var wifi = (type === "accesspoint") ? {enabled: true, ssid: "RZ-WiFi", security: "wpa2", key: "rzsimulator", channel: 6, band: "2.4"} : {ssid: "", key: ""};
     
     var apps = {};
-    
+
+    // Zone Internet : sites et adresses fictifs qui répondent au ping (par défaut Google.com et 8.8.8.8)
+    var sites = (type === "internet") ? [{name: "Google.com", ip: "142.250.74.46"}, {name: "8.8.8.8", ip: "8.8.8.8"}] : [];
+
+    this.getSites = function()
+    {
+        return sites.map(function(x) { return {name: x.name, ip: x.ip}; });
+    };
+
+    this.findSiteByIP = function(ip)
+    {
+        for (var i = 0; i < sites.length; i++)
+        {
+            if (sites[i].ip === ip) { return sites[i]; }
+        }
+        return null;
+    };
+
+    this.findSiteByName = function(n)
+    {
+        var low = String(n).trim().toLowerCase();
+        for (var i = 0; i < sites.length; i++)
+        {
+            if (sites[i].name.toLowerCase() === low) { return sites[i]; }
+        }
+        return null;
+    };
+
+    // Adresse IP fictive stable (dérivée du nom), dans une plage publique, jamais déjà utilisée
+    function fictiveIP(siteName)
+    {
+        var h = 5381;
+        for (var i = 0; i < siteName.length; i++)
+        {
+            h = ((h * 33) ^ siteName.charCodeAt(i)) >>> 0;
+        }
+        var a = 34 + (h % 66);
+        var b = (h >>> 8) & 255;
+        var c = (h >>> 16) & 255;
+        var d = 1 + ((h >>> 24) % 253);
+        var ip = a + "." + b + "." + c + "." + d;
+        while (_self.findSiteByIP(ip) !== null)
+        {
+            d = (d % 253) + 1;
+            ip = a + "." + b + "." + c + "." + d;
+        }
+        return ip;
+    }
+
+    // Retourne null si l'ajout est accepté, sinon le message d'erreur
+    this.addSite = function(siteName, siteIp)
+    {
+        siteName = String(siteName === null || siteName === undefined ? "" : siteName).trim().substring(0, 80);
+        siteIp = String(siteIp === null || siteIp === undefined ? "" : siteIp).trim();
+        if (siteName === "")
+        {
+            return _("Enter a site name or an IP address.");
+        }
+        if (/[\s<>"'&]/.test(siteName))
+        {
+            return _("Invalid name.");
+        }
+        var ip;
+        if (isValidIPv4(siteName))
+        {
+            ip = siteName;
+        }
+        else if (siteIp !== "")
+        {
+            if (!isValidIPv4(siteIp))
+            {
+                return _("Invalid IP address.");
+            }
+            ip = siteIp;
+        }
+        else
+        {
+            ip = null;
+        }
+        if (_self.findSiteByName(siteName) !== null)
+        {
+            return _("This site is already in the list.");
+        }
+        if ((ip !== null) && (_self.findSiteByIP(ip) !== null))
+        {
+            return _("This IP address is already in the list.");
+        }
+        sites.push({name: siteName, ip: (ip !== null) ? ip : fictiveIP(siteName)});
+        return null;
+    };
+
+    this.removeSite = function(index)
+    {
+        if ((index >= 0) && (index < sites.length))
+        {
+            sites.splice(index, 1);
+        }
+    };
+
     this.save = function() 
     {
         var result = {};
@@ -309,7 +476,11 @@ var Host = function(type, ports)
         result.type = type;
         result.drawable = drawable.save();
         result.connectable = connectable.save();
-        result.ports = ports;
+        result.ports = (type === "internet") ? connectable.getConnectorNumber() : ports;
+        if (type === "internet")
+        {
+            result.sites = _self.getSites();
+        }
         result.apps = [];
         result.name = name;
         result.group = group;
@@ -362,6 +533,20 @@ var Host = function(type, ports)
                 break;
             case "accesspoint":
                 drawable.setImage(network.getImages()[IMAGE_ACCESSPOINT]);
+                break;
+            case "internet":
+                drawable.setImage(network.getImages()[IMAGE_CLOUD]);
+                if (Array.isArray(data.sites))
+                {
+                    sites = [];
+                    for (var si = 0; si < data.sites.length; si++)
+                    {
+                        if (data.sites[si] && (typeof data.sites[si].name === "string") && (typeof data.sites[si].ip === "string") && isValidIPv4(data.sites[si].ip))
+                        {
+                            sites.push({name: data.sites[si].name.substring(0, 80), ip: data.sites[si].ip});
+                        }
+                    }
+                }
                 break;
         }
         if (data.wifi && (typeof data.wifi === "object"))
@@ -418,6 +603,10 @@ var Host = function(type, ports)
                 break;
             case "switch":
                 connectable = new Connectable(_self, MACMODE_SHARED, IPMODE_NOIP, false, false);
+                break;
+            case "internet":
+                // Zone Internet : une interface par routeur relié (sans limite), sans adresse IP propre
+                connectable = new Connectable(_self, MACMODE_UNIQUE, IPMODE_NOIP, false, false);
                 break;
             case "accesspoint":
                 // Une borne Wi-Fi est un pont de niveau 2 (comme un switch) avec une adresse IP de
@@ -498,6 +687,10 @@ var Host = function(type, ports)
         else if (type === "switch")
         {
             result = _("Port ") + (i + 1);
+        }
+        else if (type === "internet")
+        {
+            result = _("Link ") + (i + 1);
         }
         
         return result;
@@ -590,6 +783,10 @@ var Host = function(type, ports)
         if (type === "router")
         {
             menu.addEntry("img/v3i/edit.svg", "Edit NAT table", "editNATTable(" + _self.id + ");");
+        }
+        if (type === "internet")
+        {
+            menu.addEntry("img/v3i/edit.svg", "Edit Internet sites", "editInternetSites(" + _self.id + ");");
         }
         if (type === "switch")
         {
@@ -724,6 +921,17 @@ var Host = function(type, ports)
             return result;
         }
         
+        if (type === "internet")
+        {
+            var routers = 0;
+            for (var q = 0; q < connectable.getConnectorNumber(); q++)
+            {
+                if (connectable.getConnector(q).isConnected()) { routers++; }
+            }
+            result += "\n" + sites.length + " " + _("sites") + " \u00b7 " + routers + " " + _("routers");
+            return result;
+        }
+
         if (type === "switch")
         {
             var up = 0;

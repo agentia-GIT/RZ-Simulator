@@ -32,6 +32,7 @@ var IMAGE_PRINTER = 10;
 var IMAGE_ACCESSPOINT = 11;
 var IMAGE_ENVELOPEPRINT = 12;
 var IMAGE_LAPTOP = 13;
+var IMAGE_CLOUD = 14;
 
 var REFRESH_INTERVAL = 1000/60; // pas fixe de la simulation (ms)
 var LINE_SELECT_TOLERANCE = 6;
@@ -137,7 +138,7 @@ function setDarkMode(on)
 var NetworkSimulator = {
   initialdata: null,
   verbose:false,
-  version: "2.0.3",
+  version: "2.1.0",
   // Dépôt GitHub utilisé par « Vérifier les mises à jour » (menu À propos).
   // Format : "https://github.com/UTILISATEUR/DEPOT". Si la valeur est vide, le bouton
   // indique simplement que le lien n'est pas configuré (aucune requête réseau).

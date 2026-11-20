@@ -355,6 +355,8 @@ var UIManager = function()
         subWifi.addEntry("img/v3i/accesspoint.svg", "Add Wi-Fi access point", 'newElement("accesspoint");', false, "accesspoint");
         var subPrinter = library.addSubSection("Printers", "img/v3i/printer.svg");
         subPrinter.addEntry("img/v3i/printer.svg", "Add network printer", 'newElement("printer");', false, "printer");
+        var subOther = library.addSubSection("Other", "img/v3i/cloud.svg");
+        subOther.addEntry("img/v3i/cloud.svg", "Add Internet zone", 'newElement("internet");', false, "internet");
 
         // Sélection des langues (la liste est construite à partir des langues enregistrées)
         var languages = mainmenu.addSection("Languages", "language");
@@ -368,6 +370,9 @@ var UIManager = function()
         var about = mainmenu.addSection("About", "about");
         about.addInfo([["Network Simulator", "v" + NetworkSimulator.version], ["License:", "GPLv3"]]);
         about.addButton("Check for updates", 'checkForUpdates("ns_update_status");', "ns_update_status");
+
+        // Menu moderne : autre présentation des mêmes entrées (l'un ou l'autre, selon l'interrupteur)
+        ModernMenu.init(mainmenu);
         about.addButton("Update local files", 'openLocalUpdate();', "ns_localupdate_status");
         _self.addMenu(mainmenu);
         // Menu épinglé lors d'une session précédente : on le rouvre
@@ -612,6 +617,84 @@ var UIManager = function()
             dispatchEvent(-1, -1, ACTION_CREATE_LINK);
         }
     }
+
+    // ---- Saisie directe d'un nom sur le canevas (étiquette d'un objet ou d'un groupe)
+    var inlineEl = null;
+
+    this.closeInlineEdit = function()
+    {
+        if (inlineEl !== null)
+        {
+            var el = inlineEl;
+            inlineEl = null;
+            el.onblur = null;
+            if (el.parentNode !== null)
+            {
+                el.parentNode.removeChild(el);
+            }
+        }
+    };
+
+    // rect : zone de l'étiquette (coordonnées du monde) ; commit(texte) est appelée à la validation
+    this.inlineEdit = function(rect, text, commit)
+    {
+        _self.closeInlineEdit();
+        hideTip();
+        var cv = document.getElementById("simcanvas");
+        var bb = cv.getBoundingClientRect();
+        var k = (cv.width / bb.width);
+        var z = network.getZoom();
+        var f = z / k;                              // monde -> pixels de la page
+        var input = document.createElement("input");
+        input.type = "text";
+        input.value = text;
+        input.maxLength = 40;
+        input.setAttribute("class", "ns-inline-edit");
+        var w = Math.max(rect.w * f, 130);
+        input.style.width = w + "px";
+        input.style.height = Math.max(rect.h * f, 26) + "px";
+        input.style.left = Math.round(bb.left + getPageScrollX() + (rect.x + rect.w / 2) * f - w / 2) + "px";
+        input.style.top = Math.round(bb.top + getPageScrollY() + rect.y * f) + "px";
+        input.style.fontSize = Math.max(12, Math.round(15 * f)) + "px";
+        var finished = false;
+        var finish = function(ok)
+        {
+            if (finished) { return; }
+            finished = true;
+            var value = input.value;
+            _self.closeInlineEdit();
+            if (ok && (value.trim() !== ""))
+            {
+                commit(value.trim());
+            }
+        };
+        input.onkeydown = function(ev)
+        {
+            if (ev.key === "Enter") { finish(true); ev.preventDefault(); }
+            else if (ev.key === "Escape") { finish(false); ev.preventDefault(); }
+            ev.stopPropagation();
+        };
+        input.onmousedown = function(ev) { ev.stopPropagation(); };
+        input.onblur = function() { finish(true); };
+        document.body.appendChild(input);
+        inlineEl = input;
+        input.focus();
+        input.select();
+    };
+
+    this.editHostName = function(host)
+    {
+        var r = host.getDrawable().getNameRect(document.getElementById("simcanvas").getContext("2d"));
+        if (r === null) { return; }
+        _self.inlineEdit(r, host.getName(), function(v) { host.setName(v); network.resolveCollisions([host]); });
+    };
+
+    this.editGroupName = function(name)
+    {
+        var r = network.getGroupNameRect(name);
+        if (r === null) { return; }
+        _self.inlineEdit(r, name, function(v) { network.renameGroup(name, v); });
+    };
 
     // ---- Infobulles
     function hideTip()

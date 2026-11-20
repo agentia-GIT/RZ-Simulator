@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.1.0 — groupes automatiques, zone Internet, menu moderne
+
+Création automatique d'un groupe en déposant un objet sur un autre ; renommage par double clic (groupes et objets) ; zone Internet (nuage, menu « Autre ») avec liste de sites/IP fictifs pour les tests de ping ; menu moderne activable par interrupteur.
+
 ## Version 2.0.3 — boutons configuration / lien / diagnostic
 - Trois boutons à droite des objets : menu de configuration, prise RJ45 (lien), diagnostic réseau.
 

@@ -191,6 +191,44 @@ var Network = function(imgs, context, w, h)
         return c.id;
     };
     
+    // Zone Internet (nuage) : seuls les routeurs peuvent s'y relier, sans limite de connexions
+    this.createInternet = function(x, y)
+    {
+        var c = new Host("internet", 1);
+        c.getDrawable().setPosition(x, y);
+        c.getDrawable().setImage(images[IMAGE_CLOUD]);
+        elements[c.id] = c;
+
+        return c.id;
+    };
+
+    // Adresse IP d'un nom de site déclaré dans une zone Internet (null s'il est inconnu)
+    this.resolveInternetName = function(domain)
+    {
+        var keys = Object.keys(elements);
+        for (var i = 0; i < keys.length; i++)
+        {
+            if (elements[keys[i]].getType() === "internet")
+            {
+                var site = elements[keys[i]].findSiteByName(domain);
+                if (site !== null)
+                {
+                    return site.ip;
+                }
+            }
+        }
+        return null;
+    };
+
+    // Une zone Internet garde toujours une interface libre : « sans limite » de routeurs reliés
+    function ensureCloudPort(host)
+    {
+        if ((host.getType() === "internet") && (host.getConnectable().getFirstFreeConnector() === false))
+        {
+            new Connector(host.getConnectable());
+        }
+    }
+
     // Ordinateur portable : poste dont la seule connexion possible est le Wi-Fi (carte Wi-Fi intégrée)
     this.createLaptop = function(x, y) 
     {
@@ -309,6 +347,17 @@ var Network = function(imgs, context, w, h)
         var h2 = conn2.getConnectable().getOwner();
         var w1 = h1.isWirelessPort(conn1.getConnectable().getConnectorPos(conn1));
         var w2 = h2.isWirelessPort(conn2.getConnectable().getConnectorPos(conn2));
+        
+        // Zone Internet : uniquement reliée à des routeurs
+        if ((h1.getType() === "internet") || (h2.getType() === "internet"))
+        {
+            var other = (h1.getType() === "internet") ? h2 : h1;
+            if (other.getType() !== "router")
+            {
+                return _("The Internet zone can only be linked to routers.");
+            }
+            return null;
+        }
         
         if (!w1 && !w2) 
         {
@@ -432,6 +481,8 @@ var Network = function(imgs, context, w, h)
             var link = new Link(connector1, connector2);
             links.push(link);
             success = links.length;
+            ensureCloudPort(element1);
+            ensureCloudPort(element2);
         }
         
         return success;
@@ -1009,7 +1060,7 @@ var Network = function(imgs, context, w, h)
             var r = c.getBoundingClientRect();
             k = (r.width > 0) ? (c.width / r.width) : 1;
         }
-        return (HEADER_PX + TOP_GAP_PX) * k / zoom;
+        return (nsHeaderBottom() + TOP_GAP_PX) * k / zoom;
     }
     this.getTopLimit = minY;
 
@@ -1308,7 +1359,114 @@ var Network = function(imgs, context, w, h)
         {
             changes[c][0].setGroup(changes[c][1]);
         }
+        // Objet sans groupe lâché sur un autre objet sans groupe : un groupe est créé (nom aléatoire)
+        var created = {};
+        var keys = Object.keys(elements);
+        for (var j = 0; j < list.length; j++)
+        {
+            var h = list[j];
+            if ((h.getGroup() !== null) || _self.isHostHidden(h))
+            {
+                continue;
+            }
+            var hr = h.getDrawable().getRect();
+            var hx = hr.x + hr.width / 2;
+            var hy = hr.y + hr.height / 2;
+            for (var k = 0; k < keys.length; k++)
+            {
+                var t = elements[keys[k]];
+                if ((t === h) || (list.indexOf(t) >= 0) || (t.getGroup() !== null && created[t.id] === undefined))
+                {
+                    continue;
+                }
+                var tr = t.getDrawable().getRect();
+                if ((hx >= tr.x - 6) && (hx <= tr.x + tr.width + 6) && (hy >= tr.y - 6) && (hy <= tr.y + tr.height + 6))
+                {
+                    var gname = (created[t.id] !== undefined) ? created[t.id] : _self.randomGroupName();
+                    created[t.id] = gname;
+                    t.setGroup(gname);
+                    h.setGroup(gname);
+                    changes.push([h, gname]);
+                    break;
+                }
+            }
+        }
         return changes.length;
+    };
+
+    // Nom de groupe aléatoire, jamais déjà utilisé
+    this.randomGroupName = function()
+    {
+        var used = {};
+        var keys = Object.keys(elements);
+        for (var i = 0; i < keys.length; i++)
+        {
+            if (elements[keys[i]].getGroup() !== null)
+            {
+                used[elements[keys[i]].getGroup()] = true;
+            }
+        }
+        var name;
+        do
+        {
+            name = _("Group") + " " + (100 + Math.floor(Math.random() * 900));
+        }
+        while (used[name] === true);
+        return name;
+    };
+
+    // Renomme un groupe (et garde son état replié) ; retourne false si le nouveau nom est invalide
+    this.renameGroup = function(oldName, newName)
+    {
+        newName = String(newName === null || newName === undefined ? "" : newName).trim().substring(0, 40);
+        if ((newName === "") || (newName === oldName))
+        {
+            return false;
+        }
+        var members = _self.getGroupMembers(oldName);
+        for (var i = 0; i < members.length; i++)
+        {
+            members[i].setGroup(newName);
+        }
+        if (collapsedGroups[oldName] === true)
+        {
+            delete collapsedGroups[oldName];
+            collapsedGroups[newName] = true;
+        }
+        return true;
+    };
+
+    // Équipement dont la ligne du nom est sous le point (coordonnées du monde), ou null
+    this.getNameHostAt = function(x, y)
+    {
+        var keys = Object.keys(elements);
+        for (var i = keys.length - 1; i >= 0; i--)
+        {
+            var h = elements[keys[i]];
+            if (_self.isHostHidden(h))
+            {
+                continue;
+            }
+            var r = h.getDrawable().getNameRect(ctx);
+            if ((r !== null) && (x >= r.x) && (x <= r.x + r.w) && (y >= r.y) && (y <= r.y + r.h))
+            {
+                return h;
+            }
+        }
+        return null;
+    };
+
+    // Rectangle du nom d'un groupe (étiquette d'un groupe déplié, ou texte sous l'icône G d'un groupe replié)
+    this.getGroupNameRect = function(name)
+    {
+        for (var i = groupLabels.length - 1; i >= 0; i--)
+        {
+            if ((groupLabels[i].name === name) && (groupLabels[i].w !== groupLabels[i].h || groupLabels[i].h !== G_ICON))
+            {
+                return {x: groupLabels[i].x, y: groupLabels[i].y, w: groupLabels[i].w, h: groupLabels[i].h};
+            }
+        }
+        return null;
     };
 
     // Rectangle à coins arrondis (sans dépendre de ctx.roundRect, absent des navigateurs plus anciens)

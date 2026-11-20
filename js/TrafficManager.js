@@ -472,8 +472,46 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         }
     }
 
+    // Zone Internet : répond aux ping / traceroute destinés aux sites et adresses de sa liste
+    function proccessCloud(connector, message)
+    {
+        if ((message.getType() !== "icmp") || !connectable.compatibleMAC(message.getDestinationMAC(), false))
+        {
+            return;
+        }
+        var site = connectable.getOwner().findSiteByIP(message.getDestinationIP());
+        if (site === null)
+        {
+            return;
+        }
+        var cmd = message.getData().command;
+        var data = null;
+        if (cmd === "ping")
+        {
+            data = {command: "pingresponse", description: "PING Response", originMessageId: message.getId()};
+        }
+        else if (cmd === "traceroute")
+        {
+            data = {command: "tracerouteresponse", description: "Traceroute Response", originMessageId: message.getId(),
+                    final: true, seq: message.getData().seq + 1, dstIp: message.getDestinationIP()};
+        }
+        if (data === null)
+        {
+            return;
+        }
+        var pos = connectable.getConnectorPos(connector);
+        var reply = new Message("icmp", message.getDestinationIP(), message.getOriginIP(), connectable.getMAC(pos),
+            message.getOriginMAC(), -1, -1, data, images[IMAGE_ENVELOPEICMP]);
+        connector.send(reply);
+    }
+
     this.proccess = function(connector, message)
     {
+        if (connectable.getOwner().getType() === "internet")
+        {
+            proccessCloud(connector, message);
+            return;
+        }
         connectable.updateAddressing(message.getOriginMAC(), connectable.getConnectorPos(connector));
         switch (message.getType())
         {
@@ -531,7 +569,13 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
     function resolveDomain(domain)
     {
         var dnsclient = connectable.getOwner().getApp("DNSClient");
-        return (dnsclient === null) ? null : dnsclient.getIp(domain);
+        var ip = (dnsclient === null) ? null : dnsclient.getIp(domain);
+        // Les noms des zones Internet du réseau sont résolus automatiquement (DNS public simulé)
+        if ((ip === null) && (typeof network !== "undefined") && (network !== null))
+        {
+            ip = network.resolveInternetName(domain);
+        }
+        return ip;
     }
 
     this.ping = function(dst, ifacepos)

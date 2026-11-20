@@ -4,6 +4,12 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.1.0
+- **Création automatique de groupe** : déplacer un objet sur un autre objet (tous deux hors groupe) crée un groupe, avec un nom aléatoire (« Groupe 123 »).
+- **Renommage direct par double clic gauche** (comme le standard) : double clic sur l'étiquette d'un groupe ou sur le nom d'un objet → saisie directe sur place (Entrée valide, Échap annule). Le déplacement du groupe par son étiquette est conservé ; double clic sur l'icône d'un groupe replié = le déplier.
+- **Zone Internet** (nuage, menu « Autre ») : seuls les routeurs peuvent la relier, sans limite de connexions. Fenêtre de configuration pour ajouter/supprimer des sites ou adresses IP fictifs (par défaut `Google.com` et `8.8.8.8`) ; ping/traceroute par IP ou par nom.
+- **Menu moderne** : barre flottante arrondie sous les outils de zoom, avec cartes déroulantes. Un interrupteur à côté du mode sombre bascule entre menu classique et menu moderne (choix mémorisé).
+
 ## 2.0.3
 - **Colonne de boutons sur le côté droit des objets** (survolés ou sélectionnés) : configuration (le menu de l'objet, qui remplace l'ancien petit carré du coin supérieur droit, supprimé), lien (prise RJ45) en dessous, puis diagnostic réseau (uniquement pour les objets qui ont une adresse IP). Infobulle sur chaque bouton.
 

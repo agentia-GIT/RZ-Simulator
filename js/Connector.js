@@ -119,6 +119,18 @@ var Connector = function(connectable)
     {
         var result = null;
         var pos = connectable.getConnectorPos(this);
+        // Zone Internet : elle se comporte comme la passerelle du fournisseur d'accès. Elle répond pour toute
+        // adresse du réseau de l'interface du routeur auquel elle est reliée (sauf celle du routeur lui-même).
+        if (connectable.getOwner().getType() === "internet")
+        {
+            var peer = this.getConnectedConnector();
+            var peerInfo = (peer !== null) ? peer.getIPInfo() : null;
+            if ((peerInfo !== null) && (peerInfo.getIPv4() !== null) && (peerInfo.getIPv4() !== ip) && peerInfo.sameNetwork(ip))
+            {
+                return connectable.getMAC(pos);
+            }
+            return null;
+        }
         var ipinfo = connectable.getIPInfo(pos);
         if ((ipinfo !== null) && (ipinfo.getIPv4() === ip)) 
         {
