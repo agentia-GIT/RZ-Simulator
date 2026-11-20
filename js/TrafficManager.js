@@ -81,7 +81,6 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         //- si no, pregunta el conector por el que lo tiene que mandar
         else
         {
-            //var c = network.findNextConnectorInPath(connectable, message.getDestinationIP(), message.getDestinationMAC());
             var c = connectable.getSenderConnectorForMAC(message.getDestinationMAC());
             if ((c !== connector) && (c !== null))
             {
@@ -170,11 +169,6 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                     message.setDestinationIP(NATtable[dstport].ip);
                     message.setDstPort(NATtable[dstport].port);
                     var mac = connectable.getDstMAC(message.getDestinationIP());
-                    /*var mac = connectable.getMACforIP(message.getDestinationIP(), connector);
-                    if ((mac === null) && connectable.getOwner().getType() === "router")
-                    {
-                        mac = connectable.getDstMAC(ROUTER_WAN, message.getDestinationIP());
-                    }*/
                     if (mac !== null)
                     {
                         var c = connectable.getSenderConnectorForMAC(mac);
@@ -194,12 +188,6 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                 {
                     var newport = getDinamycPort();
                     var mac = connectable.getDstMAC(message.getDestinationIP());
-                    /*var mac = connectable.getMACforIP(message.getDestinationIP(), connector);
-                    // A revisar: si mac es null, y es un router, lo intento enviar por el GW de WAN
-                    if ((mac === null) && connectable.getOwner().getType() === "router")
-                    {
-                        mac = connectable.getDstMAC(ROUTER_WAN, message.getDestinationIP());
-                    }*/
 
                     if (mac !== null)
                     {
@@ -255,10 +243,18 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
             message.decreaseTTL();
             // Un routeur qui ne sait pas joindre un site Internet déclaré (pas d'adresse côté WAN, zone non reliée…) : échec visible
             var icmpcmd = message.getData().command;
+            if (!myip && (connectable.getOwner().getType() === "router") && ((icmpcmd === "ping") || (icmpcmd === "traceroute")))
+            {
+                // Un routeur ne route jamais localhost, APIPA, multidiffusion ni 0.x.x.x
+                if (!IPRules.isRoutable(message.getDestinationIP()))
+                {
+                    return;
+                }
+            }
             if (!myip && (connectable.getOwner().getType() === "router") && ((icmpcmd === "ping") || (icmpcmd === "traceroute")) &&
                 (connectable.getDstMAC(message.getDestinationIP()) === null))
             {
-                network.markInternet(message.getDestinationIP(), false);
+                network.markPing(message.getDestinationIP(), false, null);
             }
         }
         switch (message.getData().command)
@@ -276,11 +272,6 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                 else if (forme && !myip && performNAT)
                 {
                     var mac = connectable.getDstMAC(message.getDestinationIP());
-                    /*var mac = connectable.getMACforIP(message.getDestinationIP(), connector);
-                    if ((mac === null) && connectable.getOwner().getType() === "router")
-                    {
-                        mac = connectable.getDstMAC(ROUTER_WAN, message.getDestinationIP());
-                    }*/
 
                     if (mac !== null)
                     {
@@ -339,11 +330,6 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                 else if (forme && !myip && performNAT)
                 {
                     var mac = connectable.getDstMAC(message.getDestinationIP());
-                    /*var mac = connectable.getMACforIP(message.getDestinationIP(), connector);
-                    if ((mac === null) && connectable.getOwner().getType() === "router")
-                    {
-                        mac = connectable.getDstMAC(ROUTER_WAN, message.getDestinationIP());
-                    }*/
 
                     if (mac !== null)
                     {
@@ -418,6 +404,7 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                 else if (forme && myip && !(message.getData().originMessageId in icmpResponses))
                 {
                     addDiagnosticInfo(_("Ping response recieved from ") + message.getOriginIP());
+                    completePing(message.getData().originMessageId, message.getOriginIP());
                 }
                 // Si es para mí, y no es mi IP, y no es una respuesta a un id en la tabla, busco MAC y envio
                 else if (forme && !myip && !(message.getData().originMessageId in icmpResponses))
@@ -491,7 +478,7 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         if ((cmd === "ping") || (cmd === "traceroute"))
         {
             // Le message est arrivé jusqu'à la zone Internet : réussite si l'adresse existe, échec sinon
-            connectable.getOwner().flashInternet(site !== null, message.getDestinationIP());
+            connectable.getOwner().flashStatus(site !== null, message.getDestinationIP());
         }
         if (site === null)
         {
@@ -536,28 +523,10 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         }
     };
 
-    this.getFixedNATtable = function()
-    {
-        var result = {};
-
-        for (var port in NATtable)
-        {
-            if (NATtable[port].fixed)
-            {
-                result[port] = {};
-                result[port].port = NATtable[port].port;
-                result[port].ip = NATtable[port].ip;
-            }
-        }
-
-        return result;
-    };
-
     this.getDiagnosticsInfo = function()
     {
         var result = "";
 
-        //for (var i = (diagnosticsLog.length > 15 ? diagnosticsLog.length - 16 : 0); i < diagnosticsLog.length; i++)
         for (var i = diagnosticsLog.length-1; i >= 0; i--)
         {
             // Les messages contiennent du texte saisi par l'utilisateur (domaine) : on l'échappe
@@ -590,10 +559,70 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
         return ip;
     }
 
+    // Suivi des ping envoyés : réponse reçue = succès (pastille verte), délai dépassé = échec (pastille rouge)
+    var pendingPings = {};
+
+    function completePing(msgId, ip)
+    {
+        if (msgId in pendingPings)
+        {
+            window.clearTimeout(pendingPings[msgId].timer);
+            delete pendingPings[msgId];
+            network.markPing(ip, true, connectable.getOwner());
+        }
+    }
+
+    function watchPing(msgId, ip)
+    {
+        function expire()
+        {
+            if (!(msgId in pendingPings)) { return; }
+            if (AnimationControls.MSG_ADVANCE <= 0)
+            {
+                // Simulation en pause : on attend la reprise
+                pendingPings[msgId].timer = window.setTimeout(expire, 1000);
+                return;
+            }
+            delete pendingPings[msgId];
+            network.markPing(ip, false, connectable.getOwner());
+        }
+        // Délai proportionnel à la vitesse d'animation des messages
+        var ms = Math.min(60000, Math.max(5000, 12000 * 2 / AnimationControls.MSG_ADVANCE));
+        pendingPings[msgId] = {ip: ip, timer: window.setTimeout(expire, ms)};
+    }
+
+    // Réponse locale (localhost, 127.x.x.x ou une de mes propres adresses) : aucun trafic réseau
+    function localPingTarget(dst)
+    {
+        if ((dst.toLowerCase() === "localhost") || (isValidIPv4(dst) && (dst !== "") && IPRules.isLoopback(dst)))
+        {
+            return (dst.toLowerCase() === "localhost") ? "127.0.0.1" : dst;
+        }
+        for (var i = 0; i < connectable.getConnectorNumber(); i++)
+        {
+            if ((dst !== "") && (connectable.getIPInfo(i).getIPv4() === dst)) { return dst; }
+        }
+        return null;
+    }
+
     this.ping = function(dst, ifacepos)
     {
         ifacepos = parseInt(ifacepos, 10);
         dst = (dst === null) ? "" : String(dst).trim();
+        var local = localPingTarget(dst);
+        if (local !== null)
+        {
+            addDiagnosticInfo(_("Sending ping to: ") + local);
+            addDiagnosticInfo(_("Ping response recieved from ") + local);
+            connectable.getOwner().flashStatus(true, local);
+            return;
+        }
+        if (isValidIPv4(dst) && (dst !== "") && (IPRules.ipClass(dst) === null || IPRules.ipClass(dst) === "D" || IPRules.ipClass(dst) === "E"))
+        {
+            addDiagnosticInfo(_("Destination address not allowed: ") + dst);
+            connectable.getOwner().flashStatus(false, dst);
+            return;
+        }
         // Tenemos IP?
         if (connectable.getIPInfo(ifacepos).getIPv4() !== null)
         {
@@ -633,10 +662,11 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                   );
                   addDiagnosticInfo(_("Sending ping to: ") + message.getDestinationIP());
                   connectable.getConnector(ifacepos).send(message);
+                  watchPing(message.getId(), dstip);
               }
               else {
                 addDiagnosticInfo(_("Network unreachable: ") + dstip);
-                network.markInternet(dstip, false);
+                network.markPing(dstip, false, connectable.getOwner());
               }
           }
         }

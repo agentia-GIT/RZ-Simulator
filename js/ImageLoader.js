@@ -44,10 +44,6 @@ var ImageLoader = function(filearray, callback)
     }
   }
   
-  this.getLoadedImages = function ()
-  {
-    return loadedImages;
-  };
   
   this.load = function()
   {

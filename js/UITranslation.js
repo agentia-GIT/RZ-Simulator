@@ -1,15 +1,3 @@
-function createLocaleDiv() 
-{
-    createBkDiv();
-        
-    var w = new UIWindow("localediv", "Select language", 300, 150, false, 1.0);
-    var content = uitranslation.getControls()
-    var controls = '<input type="button" value="' + _("Accept") + '" onclick="localeSelected();" />';
-    controls += '<input type="button" value="' + _("Cancel") + '" onclick="localeCancelled();" />';
-    w.setContent(content);
-    w.setControls(controls);
-    w.render();
-}
 
 function localeSelected() 
 {

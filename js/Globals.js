@@ -104,6 +104,9 @@ var NSTheme = {
   groupBg: "rgba(255,255,255,0.9)",
   groupText: "#003c5d",
   link: "#00507c",
+  linkWifi: "#f2b705",
+  linkLan: "#2e9e4f",
+  linkWan: "#f07a0a",
   badgeBg: "#ffffff"
 };
 
@@ -124,6 +127,9 @@ function setDarkMode(on)
   NSTheme.groupBg = on ? "rgba(16,30,42,0.9)" : "rgba(255,255,255,0.9)";
   NSTheme.groupText = on ? "#9fd8ff" : "#003c5d";
   NSTheme.link = on ? "#6cc4f5" : "#00507c";
+  NSTheme.linkWifi = on ? "#ffd43b" : "#f2b705";
+  NSTheme.linkLan = on ? "#4cd97b" : "#2e9e4f";
+  NSTheme.linkWan = on ? "#ff9f40" : "#f07a0a";
   NSTheme.badgeBg = on ? "#14202b" : "#ffffff";
   if (document.body)
   {
@@ -138,7 +144,7 @@ function setDarkMode(on)
 var NetworkSimulator = {
   initialdata: null,
   verbose:false,
-  version: "2.2.0",
+  version: "2.3.0",
   // Dépôt GitHub utilisé par « Vérifier les mises à jour » (menu À propos).
   // Format : "https://github.com/UTILISATEUR/DEPOT". Si la valeur est vide, le bouton
   // indique simplement que le lien n'est pas configuré (aucune requête réseau).

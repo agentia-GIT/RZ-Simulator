@@ -196,7 +196,6 @@ var UIWindow = function(windowid, title, w, h, scrollable, opacity)
         controlsDiv.setAttribute('class', 'ns-window-controls');
 
         
-        //var bkdiv = document.getElementById('divbk');
         window.addEventListener("mousedown", windowMouseDownEvent, true);
         window.addEventListener("mouseup", windowMouseUpEvent, true);
         window.addEventListener("mousemove", windowMouseMoveEvent, true);
@@ -274,11 +273,6 @@ var UIWindow = function(windowid, title, w, h, scrollable, opacity)
     };
 
     // Position en coordonnées de la page (même pour une fenêtre fixe)
-    this.getPos = function()
-    {
-        layout();
-        return {x: x + (fixed ? getPageScrollX() : 0), y: y + (fixed ? getPageScrollY() : 0)};
-    };
 
     // Fenêtre compacte (barre de titre et marges réduites) et/ou fixe à l'écran
     this.setCompact = function(c)
@@ -313,11 +307,6 @@ var UIWindow = function(windowid, title, w, h, scrollable, opacity)
     this.setLayoutHook = function(fn)
     {
         layoutHook = fn;
-    };
-
-    this.relayout = function()
-    {
-        layout();
     };
 
     // nx / ny à null : l'axe reste centré automatiquement

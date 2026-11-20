@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.3.0 — règles IP, IP publique fictive, pastilles, couleurs de liens
+
+Classes IP / localhost / APIPA, case « IP publique fictive » sur le WAN des routeurs, pastilles verte/rouge de résultat de ping sur tous les objets, liens colorés (Wi-Fi jaune, LAN vert, WAN orange), menu moderne grisé au repos, code épuré.
+
 ## Version 2.2.0 — ping visuel vers Internet, menu moderne par défaut
 
 Succès (vert) ou échec (rouge) du ping affiché sur le nuage Internet ; menu moderne activé par défaut, à moitié caché, qui glisse au survol et remonte au repos.

@@ -4,6 +4,16 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.3.0
+- **Règles d'adressage IP** (fenêtre « Modifier les infos IP ») : classes A–E affichées sous l'adresse (avec privée/publique) et masque de la classe proposé ; refus de localhost 127.x.x.x, des classes D/E (multidiffusion/réservée), de 0.x.x.x, d'un masque non contigu, de l'adresse réseau et de l'adresse de diffusion du sous-réseau ; APIPA 169.254.x.y exigeant le masque 255.255.0.0 et aucune passerelle ; passerelle hors réseau signalée (confirmation).
+- **Localhost** : `ping localhost`, `127.x.x.x` ou sa propre adresse répondent localement (pastille verte). Les adresses localhost, APIPA, multidiffusion et 0.x.x.x ne sont jamais routées par un routeur.
+- **APIPA** : un client DHCP sans réponse de serveur s'attribue une adresse 169.254.x.y/16 libre, sans passerelle (remplacée dès qu'un serveur DHCP répond).
+- **Routeur, configuration WAN** : case « Obtenir une IP publique fictive » — attribue une adresse publique, son masque et sa passerelle (verrouillés) pour que le ping vers la zone Internet aboutisse ; la case est sauvegardée.
+- **Pastilles verte/rouge sur tous les objets** : un ping réussi affiche une pastille verte sur l'objet atteint, un échec (délai dépassé, réseau injoignable, adresse refusée) une pastille rouge ; au-dessus des étiquettes de groupe.
+- **Couleurs des liens** : jaune = Wi-Fi, vert = LAN, orange = WAN (port WAN d'un routeur ou zone Internet).
+- **Menu moderne grisé** quand il est rétracté.
+- **Épuration du code** : suppression du code mort (≈190 lignes de blocs commentés et 16 fonctions jamais appelées).
+
 ## 2.2.0
 - **Ping vers la zone Internet : retour visuel** — réussite = ondes et halo verts autour du nuage avec une pastille « ✓ Ping réussi · adresse » ; échec = ondes rouges et pastille « ✗ Ping échoué · adresse » (par exemple routeur sans adresse IP fictive côté WAN, zone non reliée, ou adresse absente de la liste du nuage). Vaut aussi pour le traceroute.
 - **Menu moderne par défaut**, à moitié caché sous l'en-tête : il glisse vers le bas au survol (ou quand une carte est ouverte) pour apparaître en entier, et remonte quand il est inactif. Le choix classique/moderne reste mémorisé via l'interrupteur.

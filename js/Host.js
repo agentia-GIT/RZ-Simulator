@@ -20,12 +20,6 @@ function editNameGroup(id)
 function createNameGroupDiv(id)
 {
     var host = network.getElement(id);
-    /*var div = document.createElement("div");
-    var l = window.innerWidth / 2 - 200;
-    var t = window.innerHeight / 2 - 200;
-    
-    div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:700px;height:400px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divnamegroup');*/
     var innerHTML = '<p>';
     innerHTML += '<label for="nametxt">'+_("Name:")+'</label>';
     innerHTML += '<input type="text" id="nametxt" value="'+ escapeHTML((host.getName() === null)?"":host.getName()) +'" /><br/>';
@@ -36,8 +30,6 @@ function createNameGroupDiv(id)
   <input type="button" id="save" value="'+_("Save")+'" onclick="saveNameGroup('+id+');" />\
   <input type="button" id="cancel" value="'+_("Exit")+'" onclick="cancelNameGroup();" />\
   </p>';
-    /*div.innerHTML = innerHTML;
-    document.body.appendChild(div);*/
     var w = new UIWindow('divnamegroup', _('Edit name / group'), 400, 150, false, 1.0);
     w.setContent(innerHTML);
     w.setControls(controls);
@@ -142,11 +134,6 @@ function createDiagnosticsDiv(id)
 {
     var host = network.getElement(id);
     var div = document.createElement("div");
-    /*var l = window.innerWidth / 2 - 200;
-    var t = window.innerHeight / 2 - 200;
-    
-    div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:700px;height:400px;border-radius:10px;border:1px solid;padding:10px;text-align:center;opacity:0.5;');
-    div.setAttribute('id', 'divdiagnostics');*/
     var innerHTML = '<p>';
     innerHTML += '<select id="ifacepos">';
     for (var i = 0; i < host.getConnectable().getConnectorNumber(); i++)
@@ -164,8 +151,6 @@ function createDiagnosticsDiv(id)
     innerHTML += host.getConnectable().getTrafficManager().getDiagnosticsInfo();
     innerHTML += '</div>';
     var controls = '<p><input type="button" id="cancel" value="'+_("Exit")+'" onclick="cancelDiagnostics();" /></p>';
-    /*div.innerHTML = innerHTML;
-    document.body.appendChild(div);*/
     // Correction : la variable s'appelait « window » et masquait l'objet global window
     var w = new UIWindow('divdiagnostics','Network diagnostics',400,400,false,1.0);
     w.setContent(innerHTML);
@@ -205,15 +190,11 @@ function createNATDiv(id)
 {
     var host = network.getElement(id);
     var div = document.createElement("div");
-    /*var l = window.innerWidth / 2 - 350;
-    var t = window.innerHeight / 2 - 200;*/
     
     var headers = [_("Input interface"),_("WAN Port"),_("LAN Port"),_("IP")];
     var data = host.getConnectable().getTrafficManager().getNATData();
     var uinattable = new UITable(headers,data,'nattable');
     
-    /*div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:700px;height:400px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divnatconfig');*/
     var innerHTML = "";
     if (host.getType() === "router")
     {
@@ -228,8 +209,6 @@ function createNATDiv(id)
   <input type="button" id="upload" value="'+_("Save")+'" onclick="saveNATConfig(' + id + ',\''+uinattable.getId()+'\');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelNATConfig(\''+uinattable.getId()+'\');" />\
   </p>';
-    /*div.innerHTML = innerHTML;
-    document.body.appendChild(div);*/
     var w = new UIWindow('divnatconfig', 'Edit NAT', 700, 400, false, 1.0);
     w.setContent(innerHTML);
     w.setControls(controls);
@@ -287,14 +266,27 @@ function createIpDiv(id, pos)
         gw = connectable.getGatewayManager().getDefaultGateway();
     }
     
-    var innerHTML = '<label for="ip">'+_("IP Address:")+'</label>';
-    innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" /><br/>';
+    // Routeur, port WAN : case à cocher « IP publique fictive » (adresse publique + passerelle attribuées automatiquement)
+    var isWanPort = (host.getType() === "router") && (pos === ROUTER_WAN);
+    var innerHTML = '';
+    if (isWanPort)
+    {
+        innerHTML += '<p class="ns-publicip"><input type="checkbox" id="publicip" onchange="togglePublicIp(' + id + ');"' + (host.hasPublicIP() ? ' checked="checked"' : '') + ' />';
+        innerHTML += '<label for="publicip">' + _("Get a fictitious public IP (so that pings to Internet succeed)") + '</label></p>';
+    }
+    innerHTML += '<label for="ip">'+_("IP Address:")+'</label>';
+    innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" oninput="ipClassHint();" /><br/>';
+    innerHTML += '<div id="ipclass" class="ns-ipclass">' + escapeHTML(IPRules.describe(ip)) + '</div>';
     innerHTML += '<label for="nm">'+_("Network Mask:")+'</label>';
-    innerHTML += '<input id="nm" type="text" value="'+ escapeHTML(nm) +'" /><br/>';
+    innerHTML += '<input id="nm" type="text" value="'+ escapeHTML(nm) +'" oninput="this.setAttribute(\'data-user\', \'1\');" /><br/>';
     if (withGateway)
     {
         innerHTML += '<label for="gw">'+_("Default gateway:")+'</label>';
         innerHTML += '<input id="gw" type="text" value="'+ escapeHTML(gw) +'" /><br/>';
+    }
+    if (isWanPort)
+    {
+        innerHTML += '<div id="publicgw" class="ns-ipclass"></div><input id="pubgw" type="hidden" value="" />';
     }
     innerHTML += '<label for="dns1">'+_("DNS 1:")+'</label>';
     innerHTML += '<input id="dns1" type="text" value="'+ escapeHTML(dns1) +'" /><br/>';
@@ -304,10 +296,56 @@ function createIpDiv(id, pos)
   <input type="button" id="upload" value="'+_("Save")+'" onclick="saveIpInfo('+id+','+pos+');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelIpInfo();" />\
   </p>';
-    var w = new UIWindow('divipinfo', 'Edit IP Info', 400, withGateway ? 200 : 150, false, 1.0);
+    var w = new UIWindow('divipinfo', 'Edit IP Info', 400, withGateway ? 230 : 180, false, 1.0);
+    // Rendu puis état initial des champs (case « IP publique »)
     w.setContent(innerHTML);
     w.setControls(controls);
     w.render();
+    if (isWanPort) { togglePublicIp(id, true); }
+}
+
+// Affiche la classe / le type de l'adresse saisie et propose le masque par défaut de la classe
+function ipClassHint()
+{
+    var ipf = document.getElementById("ip"), hint = document.getElementById("ipclass"), nm = document.getElementById("nm");
+    if ((ipf === null) || (hint === null)) { return; }
+    var v = ipf.value.trim();
+    var ok = (v !== "") && isValidIPv4(v);
+    hint.textContent = ok ? IPRules.describe(v) : "";
+    if (ok && (nm !== null) && (nm.getAttribute("data-user") !== "1"))
+    {
+        var dm = IPRules.defaultMask(v);
+        if (dm !== null) { nm.value = dm; }
+    }
+}
+
+// Case « IP publique fictive » : renseigne (et verrouille) l'adresse, le masque et la passerelle
+function togglePublicIp(id, init)
+{
+    var host = network.getElement(id);
+    var box = document.getElementById("publicip");
+    if ((host === null) || (box === null)) { return; }
+    var ipf = document.getElementById("ip"), nm = document.getElementById("nm");
+    var gwInfo = document.getElementById("publicgw"), gwHidden = document.getElementById("pubgw");
+    var on = box.checked;
+    if (on)
+    {
+        var cfg = host.fictivePublicConfig();
+        var keep = (init === true) && host.hasPublicIP() && (ipf.value !== "");
+        nm.setAttribute("data-user", "1");   // le masque fourni n'est pas remplacé par celui de la classe
+        if (!keep) { ipf.value = cfg.ip; nm.value = cfg.mask; }
+        var current = host.getConnectable().getGatewayManager().getDefaultGateway();
+        gwHidden.value = (keep && current) ? current : cfg.gateway;
+        gwInfo.textContent = _("Default gateway:") + " " + gwHidden.value;
+    }
+    else
+    {
+        gwHidden.value = "";
+        gwInfo.textContent = "";
+    }
+    ipf.disabled = on;
+    nm.disabled = on;
+    ipClassHint();
 }
 
 function saveIpInfo(id, pos) 
@@ -333,6 +371,27 @@ function saveIpInfo(id, pos)
         alert(_("Invalid IPv4 address. Use the format 192.168.1.10"));
         return;
     }
+    // Règles d'adressage : classes, localhost, APIPA, masque, adresses réseau / diffusion
+    var ipError = IPRules.validateInterface(ipv4, netmask, gateway);
+    if (ipError !== null)
+    {
+        alert(ipError);
+        return;
+    }
+    // Une passerelle hors du réseau est possible (exercices de diagnostic) : on prévient seulement
+    if ((gateway !== null) && (ipv4 !== null) && (netmask !== null) &&
+        ((ipStringToInt(gateway) & ipStringToInt(netmask)) !== (ipStringToInt(ipv4) & ipStringToInt(netmask))) &&
+        !confirm(_("The default gateway is not in the same network as the IP address. Save anyway?")))
+    {
+        return;
+    }
+    var publicBox = document.getElementById("publicip");
+    var publicGw = null;
+    if (publicBox !== null)
+    {
+        host.setPublicIP(publicBox.checked);
+        if (publicBox.checked) { publicGw = document.getElementById("pubgw").value; }
+    }
     
     host.getConnectable().getIPInfo(pos).setIPv4(ipv4);
     host.getConnectable().getIPInfo(pos).setNetmask(netmask);
@@ -342,6 +401,11 @@ function saveIpInfo(id, pos)
     if (gwfield !== null)
     {
         host.getConnectable().getGatewayManager().setDefaultGateway(gateway);
+    }
+    if (publicGw !== null)
+    {
+        // IP publique fictive : la passerelle fait partie de la même plage et mène à la zone Internet
+        host.getConnectable().getGatewayManager().setDefaultGateway(publicGw);
     }
 
     uimanager.getWindow("divipinfo").dispose();
@@ -485,6 +549,7 @@ var Host = function(type, ports)
         result.name = name;
         result.group = group;
         result.wifi = wifi;
+        result.publicIP = publicIP;
         
         for (var id in apps) 
         {
@@ -549,6 +614,7 @@ var Host = function(type, ports)
                 }
                 break;
         }
+        publicIP = (data.publicIP === true);
         if (data.wifi && (typeof data.wifi === "object"))
         {
             _self.setWifi(data.wifi);
@@ -866,16 +932,38 @@ var Host = function(type, ports)
         return connectable;
     };
     
-    // Zone Internet : retour visuel d'un ping / traceroute (vert = réussi, rouge = échec)
+    // Retour visuel d'un ping / traceroute sur n'importe quel objet (pastille verte = réussi, rouge = échec)
     var inetStatus = null;
     var INET_STATUS_MS = 2600;
+    var publicIP = false;
 
-    this.flashInternet = function(ok, ip)
+    // Routeur : adresse publique fictive attribuée automatiquement côté WAN
+    this.hasPublicIP = function() { return publicIP; };
+    this.setPublicIP = function(v) { publicIP = (v === true); };
+
+    // Adresse publique fictive propre à ce routeur (stable, jamais utilisée par un autre routeur)
+    this.fictivePublicConfig = function()
+    {
+        var firsts = [82, 88, 91, 109, 176, 185, 193, 212];
+        var n = _self.id;
+        for (var tries = 0; tries < 50; tries++, n++)
+        {
+            var a = firsts[n % firsts.length], b = 1 + ((n * 37) % 250), c = 1 + ((n * 91) % 250);
+            var ip = a + "." + b + "." + c + ".2";
+            if (network.isIPInUse(ip, _self) === false)
+            {
+                return {ip: ip, mask: "255.255.255.0", gateway: a + "." + b + "." + c + ".1"};
+            }
+        }
+        return {ip: "82.1.1.2", mask: "255.255.255.0", gateway: "82.1.1.1"};
+    };
+
+    this.flashStatus = function(ok, ip)
     {
         inetStatus = {ok: (ok === true), ip: ip || "", t: Date.now()};
     };
 
-    this.drawInternetStatus = function(ctx)
+    this.drawStatus = function(ctx)
     {
         if (inetStatus === null)
         {

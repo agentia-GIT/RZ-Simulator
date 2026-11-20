@@ -223,8 +223,8 @@ body.ns-dark .ns-inline-edit { background: #101b25; color: #e8eef3; }
 .ns-switchlabel{font:700 12px/1 var(--ns-font-head);color:var(--ns-primary-dark);white-space:nowrap;margin-right:4px;user-select:none;-moz-user-select:none;}
 body.ns-dark .ns-switchlabel{color:#9fd8ff;}
 body.ns-modern #nsburger{display:none;}
-.ns-modern-dock{position:fixed;top:64px;left:50%;transform:translateX(-50%);clip-path:inset(0 -320px -900px -320px);transition:transform .38s cubic-bezier(.22,.9,.3,1),clip-path .38s cubic-bezier(.22,.9,.3,1);z-index:105;display:none;flex-wrap:nowrap;align-items:center;gap:6px;padding:6px;border-radius:20px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(0,80,124,.16);box-shadow:0 8px 26px rgba(0,60,93,.2);font-family:var(--ns-font-body);}
-.ns-modern-dock.ns-md-peek{transform:translate(-50%,-50%);clip-path:inset(50% -320px -900px -320px);cursor:pointer;}
+.ns-modern-dock{position:fixed;top:64px;left:50%;transform:translateX(-50%);clip-path:inset(0 -320px -900px -320px);transition:transform .38s cubic-bezier(.22,.9,.3,1),clip-path .38s cubic-bezier(.22,.9,.3,1),filter .38s ease,opacity .38s ease;z-index:105;display:none;flex-wrap:nowrap;align-items:center;gap:6px;padding:6px;border-radius:20px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(0,80,124,.16);box-shadow:0 8px 26px rgba(0,60,93,.2);font-family:var(--ns-font-body);}
+.ns-modern-dock.ns-md-peek{transform:translate(-50%,-50%);clip-path:inset(50% -320px -900px -320px);cursor:pointer;filter:grayscale(1) contrast(.9);opacity:.72;}
 .ns-md-item{position:relative;}
 .ns-md-btn{display:flex;align-items:center;gap:8px;padding:8px 14px;border:0;border-radius:14px;background:transparent;color:var(--ns-primary-dark);font:700 14px var(--ns-font-head);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;}
 .ns-md-btn:hover{background:rgba(0,162,252,.13);}
@@ -264,3 +264,7 @@ body.ns-dark a.ns-md-entry:hover,body.ns-dark a.ns-md-active{color:#9fd8ff;backg
 body.ns-dark a.ns-md-entry img{background:rgba(255,255,255,.92);border-radius:8px;padding:2px;box-sizing:border-box;}
 body.ns-dark .ns-md-coltitle,body.ns-dark .ns-md-info strong{color:#9fd8ff;}
 body.ns-dark .ns-md-hint{color:#a9b8c6;}
+.ns-ipclass{font-size:.82rem;font-weight:600;color:var(--ns-primary);min-height:1.2em;margin:-2px 0 6px;text-align:left;}
+.ns-publicip{margin:4px 0 12px;text-align:left;}
+.ns-publicip label{display:inline;margin-left:6px;}
+body.ns-dark .ns-ipclass{color:#9fd8ff;}

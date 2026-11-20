@@ -22,17 +22,6 @@ function createDHCPServerInfoDiv(id)
     var host = network.getElement(id);
     var app = host.getApp("DHCPServer");
     var div = document.createElement("div");
-    /*var l = innerWidth / 2 - 200;
-    var t = innerHeight / 2 - 75;
-    
-    div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:400px;height:150px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divdhcpserverinfo');
-    div.innerHTML = app.getAppController();
-    div.innerHTML += '<p>\
-  <input type="button" id="upload" value="Save" onclick="saveDHCPServerData('+id+');" />\
-  <input type="button" id="cancel" value="Cancel" onclick="cancelDHCPServerData();" />\
-  </p>';
-    document.body.appendChild(div);*/
     
     var controls = '<input type="button" id="upload" value="'+_("Save")+'" onclick="saveDHCPServerData(' + id + ');" />';
     controls += '<input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelDHCPServerData();" />';
@@ -191,37 +180,12 @@ var DHCPServer = function(ifacepos)
         }
     };
 
-    /*this.proccessCommand = function(name, args)
-  {
-    switch (name)
-    {
-      case "setData":
-	this.setData(args[0], args[1], args[2], args[3], args[4]);
-	break;
-    };
-  };*/
     
     this.setOwner = function(o) 
     {
         owner = o;
     };
 
-    /*this.getCommands = function()
-  {
-    var data = [];
-    
-    data["setData"] = {};
-    data["setData"].name = "setData";
-    data["setData"].args = [
-    {name: "initial", type: "int"},
-    {name: "end", type: "int"},
-    {name: "gateway", type: "ip"},
-    {name: "dns1", type: "ip"},
-    {name: "dns2", type: "ip"}
-    ];
-    
-    return data;
-  };*/
     
     this.getIfacepos = function() 
     {

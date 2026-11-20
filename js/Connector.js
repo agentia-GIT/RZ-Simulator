@@ -95,25 +95,6 @@ var Connector = function(connectable)
         return result;
     };
     
-    this.getDescription = function() 
-    {
-        var result = "";
-        var cpos = connectable.getConnectorPos(this);
-        
-        if (connectable.getOwner().getType() === "router") 
-        {
-            result += (cpos === ROUTER_LAN) ? "LAN" : "WAN";
-            result += ": ";
-        }
-        
-        var ipinfo = connectable.getIPInfo(cpos);
-        if ((ipinfo !== null) && (ipinfo.getIPv4() !== null)) 
-        {
-            result += ipinfo.getIPv4();
-        }
-        
-        return result;
-    };
     
     this.whoHas = function(ip) 
     {

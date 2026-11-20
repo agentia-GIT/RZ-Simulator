@@ -21,17 +21,11 @@ function createDNSServerConfigDiv(id)
 {
     var host = network.getElement(id);
     var app = host.getApp("DNSServer");
-    /*var div = document.createElement("div");
-    var l = window.innerWidth / 2 - 200;
-    var t = window.innerHeight / 2 - 200;*/
     
     var headers = [_("Domain"), _("IP")];
     var data = app.getAppControllerData();
     var uidnstable = new UITable(headers, data, 'dnstable');
     
-    /*div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:400px;height:400px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divdnsserverconfig');
-    div.innerHTML = app.getAppController();*/
     var controls = '<input type="button" id="upload" value="'+_("Save")+'" onclick="saveDNSServerConfig(' + id + ',\'' + uidnstable.getId() + '\');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelDNSServerConfig(\'' + uidnstable.getId() + '\');" />';
     var w = new UIWindow('divdnsserverconfig', 'DNS Server', 400, 400, false, 1.0);
@@ -123,13 +117,6 @@ var DNSServer = function(ifacepos)
         dnstable[domain] = ip;
     };
     
-    this.deleteDNSEntry = function(domain) 
-    {
-        if (domain in dnstable) 
-        {
-            delete dnstable[domain];
-        }
-    };
     
     function forwardLookup(message) 
     {

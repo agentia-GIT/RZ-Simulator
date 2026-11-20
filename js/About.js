@@ -125,7 +125,6 @@ function checkForUpdates(statusId)
         });
 }
 
-
 // ---- Fenêtre « Mise à jour des fichiers locaux » ----------------------------------------------
 function closeLocalUpdate()
 {

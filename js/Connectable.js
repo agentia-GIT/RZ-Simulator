@@ -101,28 +101,6 @@ var Connectable = function(c_owner, macmode, ipmode, limitbroadcast, performNAT)
         addressingTable[mac] = ifacepos;
     };
 
-    /*this.getDstMAC = function(ifacepos, ip)
-    {
-        var result = null;
-
-        // Si es broadcast
-        if (ip == "255.255.255.255")
-        {
-            result = "FF:FF:FF:FF:FF:FF";
-        }
-        // Si es de mi red, pido la MAC de esa IP
-        else if (this.getIPInfo(ifacepos).sameNetwork(ip))
-        {
-            result = this.getMACforIP(ip);
-        }
-        // Si no es de mi red, pido la MAC de la IP de mi GW
-        else
-        {
-            result = this.getMACforIP(this.getIPInfo(ifacepos).getGateway());
-        }
-        return result;
-    };*/
-
     this.isInMyNetworks = function(ip)
     {
         var result = false;
@@ -267,10 +245,6 @@ var Connectable = function(c_owner, macmode, ipmode, limitbroadcast, performNAT)
         {
             addNewIPInfo();
         }
-    };
-
-    this.removeConnector = function(pos) {
-        connectors.splice(pos, 1);
     };
 
     this.getConnector = function(pos) {

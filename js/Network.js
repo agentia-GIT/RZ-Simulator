@@ -127,11 +127,6 @@ var Network = function(imgs, context, w, h)
         return zoom;
     };
 
-    this.getWorldSize = function()
-    {
-        return {w: worldW, h: worldH};
-    };
-
     // Change le zoom en gardant le même point au centre de la fenêtre
     this.setZoom = function(z)
     {
@@ -202,19 +197,53 @@ var Network = function(imgs, context, w, h)
         return c.id;
     };
 
-    // Retour visuel sur les zones Internet qui déclarent cette adresse (ou sur toutes si rien ne correspond et que ok est faux)
-    this.markInternet = function(ip, ok)
+    this.getLinks = function()
+    {
+        return links.slice();
+    };
+
+    // Une des interfaces de cet objet a-t-elle cette adresse IP ?
+    function hostHasIP(h, ip)
+    {
+        var c = h.getConnectable();
+        for (var k = 0; k < c.getConnectorNumber(); k++)
+        {
+            var info = c.getIPInfo(k);
+            if ((info !== null) && (info.getIPv4() === ip)) { return true; }
+        }
+        return false;
+    }
+
+    // Un objet (autre que « except ») possède-t-il déjà cette adresse IP ?
+    this.isIPInUse = function(ip, except)
+    {
+        var keys = Object.keys(elements);
+        for (var i = 0; i < keys.length; i++)
+        {
+            if ((elements[keys[i]] !== except) && hostHasIP(elements[keys[i]], ip)) { return true; }
+        }
+        return false;
+    };
+
+    // Pastille de résultat d'un ping : sur l'objet qui possède l'adresse (ou la zone Internet qui la déclare) ;
+    // en cas d'échec sans destinataire connu, sur l'objet d'origine.
+    this.markPing = function(ip, ok, origin)
     {
         var keys = Object.keys(elements);
         var done = false;
         for (var i = 0; i < keys.length; i++)
         {
             var h = elements[keys[i]];
-            if ((h.getType() === "internet") && (h.findSiteByIP(ip) !== null))
+            var hit = (h.getType() === "internet") ? (h.findSiteByIP(ip) !== null) : hostHasIP(h, ip);
+            if (hit)
             {
-                h.flashInternet(ok, ip);
+                h.flashStatus(ok, ip);
                 done = true;
             }
+        }
+        if (!done && origin)
+        {
+            origin.flashStatus(ok, ip);
         }
         return done;
     };
@@ -529,131 +558,10 @@ var Network = function(imgs, context, w, h)
     // Recherche du connecteur de sortie sur le plus court chemin vers la destination
     // (parcours en largeur). Remplace l'ancienne recherche en profondeur à liste
     // « visited » partagée, qui ne garantissait pas le plus court chemin.
-    this.findNextConnectorInPath = function(currentConnectable, dstIP, dstMAC) 
-    {
-        var result = null;
-        var visited = [currentConnectable];
-        var queue = [];
-        
-        for (var i = 0; i < currentConnectable.getConnectorNumber(); i++) 
-        {
-            var first = currentConnectable.getConnector(i);
-            if (first.isConnected()) 
-            {
-                queue.push({connectable: first.getConnectedConnector().getConnectable(), first: first});
-            }
-        }
-        
-        while ((result === null) && (queue.length > 0)) 
-        {
-            var item = queue.shift();
-            var c = item.connectable;
-            if (visited.indexOf(c) === -1) 
-            {
-                visited.push(c);
-                if (c.compatibleIP(dstIP, false) || c.compatibleMAC(dstMAC, false)) 
-                {
-                    result = item.first;
-                } 
-                else 
-                {
-                    for (var j = 0; j < c.getConnectorNumber(); j++) 
-                    {
-                        var conn = c.getConnector(j);
-                        if (conn.isConnected()) 
-                        {
-                            queue.push({connectable: conn.getConnectedConnector().getConnectable(), first: item.first});
-                        }
-                    }
-                }
-            }
-        }
-        
-        return result;
-    };
     
-    this.getElementInCoords = function(x, y) 
-    {
-        var result = null;
-        var i = 0;
-        var keys = Object.keys(elements);
-        while ((result === null) && (i < keys.length)) 
-        {
-            if (elements[keys[i]].getDrawable().hasCoords(x, y)) 
-            {
-                result = elements[keys[i]];
-            } 
-            else 
-            {
-                i++;
-            }
-        }
-        
-        return result;
-    };
     
-    this.getMessageInCoords = function(x, y) 
-    {
-        var result = null;
-        var i = 0;
-        
-        while ((result === null) && (i < links.length)) 
-        {
-            var messagecount = links[i].getMessageCount();
-            var j = 0;
-            while ((result === null) && (j < messagecount)) 
-            {
-                if (links[i].messageHasCoords(j, x, y)) 
-                {
-                    result = links[i].getMessage(j);
-                } 
-                else 
-                {
-                    j++;
-                }
-            }
-            if (result === null) 
-            {
-                i++;
-            }
-        }
-        
-        return result;
-    };
     
-    this.getPosForElement = function(elem) 
-    {
-        var result = -1;
-        var keys = Object.keys(elements);
-        for (var i = 0; i < keys.length; i++) 
-        {
-            if (elements[keys[i]] === elem) 
-            {
-                result = keys[i];
-            }
-        }
-        return result;
-    };
     
-    this.getLinkInCoords = function(x, y) 
-    {
-        var result = null;
-        var i = 0;
-        
-        while ((result === null) && (i < links.length)) 
-        {
-            if (links[i].hasCoords(x, y)) 
-            {
-                result = links[i];
-            } 
-            else 
-            {
-                i++;
-            }
-        }
-        
-        return result;
-    };
     
     this.setSelected = function(s) 
     {
@@ -1736,14 +1644,19 @@ var Network = function(imgs, context, w, h)
             if (!_self.isHostHidden(elements[keys[i]]))
             {
                 elements[keys[i]].getDrawable().draw(ctx);
-                if (elements[keys[i]].getType() === "internet")
-                {
-                    elements[keys[i]].drawInternetStatus(ctx);
-                }
             }
         }
         
         renderGroups(ctx);
+        
+        // Pastilles de résultat de ping : au-dessus des objets et des étiquettes de groupes
+        for (var s = 0; s < keys.length; s++)
+        {
+            if (!_self.isHostHidden(elements[keys[s]]))
+            {
+                elements[keys[s]].drawStatus(ctx);
+            }
+        }
         
         multiselect.prune();
         multiselect.render(ctx);

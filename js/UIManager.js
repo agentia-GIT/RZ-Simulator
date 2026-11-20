@@ -215,7 +215,6 @@ function createUploadDiv()
   <input type="button" id="upload" value="'+_("Upload")+'" onclick="confirmUpload();" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelUpload();" />\
   </p>';
-    //document.body.appendChild(div);
     var w = new UIWindow('divupload', _('Upload file'), 400, 150, false, 1.0);
     w.setContent(innerHTML);
     w.setControls(controls);
@@ -230,7 +229,6 @@ function createDownloadDiv()
   <input type="button" id="upload" value="'+_("Save to file")+'" onclick="saveNetwork();" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelDownload();" />\
   </p>';
-    //document.body.appendChild(div);
     var w = new UIWindow('divdownload', _('Save file'), 400, 150, false, 1.0);
     w.setContent(innerHTML);
     w.setControls(controls);

@@ -39,12 +39,6 @@ function createLinkConnectorsDiv(id1, id2)
 {
     var host1 = network.getElement(id1);
     var host2 = network.getElement(id2);
-    /*var div = document.createElement("div");
-    var l = window.innerWidth / 2 - 200;
-    var t = window.innerHeight / 2 - 200;
-    
-    div.setAttribute('style', 'position:absolute;top:' + t + 'px;left:' + l + 'px;z-index:110;background-color:white;width:400px;height:400px;border-radius:10px;border:1px solid;padding:10px;text-align:center;');
-    div.setAttribute('id', 'divlinkconnectors');*/
     var html = '<table style="font-size:0.95em;">';
     html += '<tr><th>'+escapeHTML(host1.getName())+'</th><th>'+escapeHTML(host2.getName())+'</th></tr>';
     html += '<tr>';
@@ -60,8 +54,6 @@ function createLinkConnectorsDiv(id1, id2)
   <input type="button" id="upload" value="'+_("Save")+'" onclick="saveLinkConnectors(' + id1 + ',' + id2 + ');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelLinkConnectors();" />\
   </p>';
-    /*div.innerHTML = html;
-    document.body.appendChild(div);*/
     var w = new UIWindow('divlinkconnectors', 'Create Link', 400, 400, false, 1.0);
     w.setContent(html);
     w.setControls(controls);
@@ -256,15 +248,6 @@ var Link = function(c1, c2)
         return {x1: a.x, y1: a.y, x2: b.x, y2: b.y};
     }
     
-    /*function drawConnectorDescription(ctx, connector, x1, y1, x2, y2) 
-    {
-        var mod = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
-        var X = x1 + (x2 - x1) * 32 / mod;
-        var Y = y1 + (y2 - y1) * 32 / mod;
-        ctx.font = '8pt';
-        ctx.fillStyle = "black";
-        ctx.fillText(connector.getDescription(), X, Y);
-    }*/
     
     // Lien radio : l'une des extrémités est un emplacement Wi-Fi d'une borne
     function isWireless()
@@ -276,17 +259,42 @@ var Link = function(c1, c2)
 
     this.isWireless = isWireless;
 
-    function drawWifiBadge(ctx, x, y)
+    // Lien WAN : une extrémité est le port WAN d'un routeur ou une zone Internet
+    function isWan()
+    {
+        var a = connector1.getConnectable();
+        var b = connector2.getConnectable();
+        function wanEnd(c, conn)
+        {
+            var o = c.getOwner();
+            return (o.getType() === "internet") || ((o.getType() === "router") && (c.getConnectorPos(conn) === ROUTER_WAN));
+        }
+        return wanEnd(a, connector1) || wanEnd(b, connector2);
+    }
+
+    // Couleur du lien : jaune = Wi-Fi, orange = WAN, vert = LAN
+    function kindColor()
+    {
+        if (isWireless()) { return NSTheme.linkWifi; }
+        return isWan() ? NSTheme.linkWan : NSTheme.linkLan;
+    }
+
+    this.getKind = function()
+    {
+        return isWireless() ? "wifi" : (isWan() ? "wan" : "lan");
+    };
+
+    function drawWifiBadge(ctx, x, y, color)
     {
         ctx.save();
         ctx.fillStyle = NSTheme.badgeBg;
-        ctx.strokeStyle = NSTheme.link;
+        ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, 11, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = "#00a2fc";
+        ctx.strokeStyle = color;
         ctx.lineWidth = 2.2;
         ctx.lineCap = "round";
         for (var r = 3; r <= 9; r += 3)
@@ -295,7 +303,7 @@ var Link = function(c1, c2)
             ctx.arc(x, y + 5, r + 1, Math.PI * 1.25, Math.PI * 1.75);
             ctx.stroke();
         }
-        ctx.fillStyle = "#00a2fc";
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, y + 5, 1.6, 0, Math.PI * 2);
         ctx.fill();
@@ -311,8 +319,9 @@ var Link = function(c1, c2)
         }
         var vertices = getVertices();
         var wireless = isWireless();
-        ctx.lineWidth = selected ? 3 : 2;
-        ctx.strokeStyle = selected ? "#00a2fc" : NSTheme.link;
+        var color = kindColor();
+        ctx.lineWidth = selected ? 3.5 : 2.4;
+        ctx.strokeStyle = selected ? "#00a2fc" : color;
         if (wireless)
         {
             ctx.setLineDash([7, 6]);
@@ -324,11 +333,9 @@ var Link = function(c1, c2)
         if (wireless)
         {
             ctx.setLineDash([]);
-            drawWifiBadge(ctx, (vertices.x1 + vertices.x2) / 2, (vertices.y1 + vertices.y2) / 2);
+            drawWifiBadge(ctx, (vertices.x1 + vertices.x2) / 2, (vertices.y1 + vertices.y2) / 2, color);
         }
         
-        //drawConnectorDescription(ctx, connector1, vertices.x1, vertices.y1, vertices.x2, vertices.y2);
-        //drawConnectorDescription(ctx, connector2, vertices.x2, vertices.y2, vertices.x1, vertices.y1);
         
         drawMessages(ctx);
     };
