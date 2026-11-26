@@ -4,6 +4,9 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.4.1
+- **Firewall** : les cartes LAN 1 à 3 n'ont plus de préréglage d'adresse IP (vides à la création) ; plage DHCP par défaut (.100–.200) appliquée si on active le serveur DHCP sans renseigner la plage.
+
 ## 2.4.0
 - **Nouvel objet Firewall** (menu « Ajouter », icône pare-feu) : 4 cartes réseau indépendantes — **WAN**, **LAN 1**, **LAN 2**, **LAN 3**. Pas de gestion de règles ; le ping sert de confirmation (vers les 3 cartes LAN ou vers Internet), avec pastilles verte/rouge.
 - **Carte WAN** : liable uniquement à la zone Internet (refus explicite sinon, et la zone Internet n'accepte que la carte WAN du firewall ou un routeur). Adressage automatique « DHCP » simulé : IP publique fictive, masque et passerelle attribués à la connexion, retirés à la déconnexion ; fenêtre en lecture seule.

@@ -151,7 +151,7 @@ function setDarkMode(on)
 var NetworkSimulator = {
   initialdata: null,
   verbose:false,
-  version: "2.4.0",
+  version: "2.4.1",
   // Dépôt GitHub utilisé par « Vérifier les mises à jour » (menu À propos).
   // Format : "https://github.com/UTILISATEUR/DEPOT". Si la valeur est vide, le bouton
   // indique simplement que le lien n'est pas configuré (aucune requête réseau).

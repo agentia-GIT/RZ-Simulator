@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.4.1 — firewall : cartes LAN vides
+
+Les cartes LAN du firewall n'ont plus d'adresse préréglée.
+
 ## Version 2.4.0 — objet Firewall
 
 Firewall à 4 cartes indépendantes (WAN automatique vers Internet uniquement, 3 LAN chacun avec son réseau et un serveur DHCP optionnel), réseaux distincts imposés, sans règles : le ping confirme la connectivité (LAN ou Internet).

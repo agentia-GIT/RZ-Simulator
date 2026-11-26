@@ -353,13 +353,7 @@ var Network = function(imgs, context, w, h)
         var f = new Host("firewall", 4);
         f.getDrawable().setPosition(x, y);
         f.getDrawable().setImage(images[IMAGE_FIREWALL]);
-        for (var i = 1; i <= 3; i++)
-        {
-            var info = f.getConnectable().getIPInfo(i);
-            info.setIPv4("192.168." + i + ".1");
-            info.setNetmask("255.255.255.0");
-            info.setStatic(true);
-        }
+        // Cartes LAN 1..3 : aucun préréglage d'adresse (à configurer par l'utilisateur)
         f.addApp(new FirewallDHCP(0), 67, true);
         elements[f.id] = f;
 

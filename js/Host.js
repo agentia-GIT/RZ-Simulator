@@ -392,8 +392,14 @@ function saveFirewallCard(id, pos)
         var oldIp = host.getConnectable().getIPInfo(pos).getIPv4(), oldNm = host.getConnectable().getIPInfo(pos).getNetmask();
         var info = host.getConnectable().getIPInfo(pos);
         info.setIPv4(ip); info.setNetmask(nm); info.setStatic(true);
-        err = app.setConfig(pos, on,
-            document.getElementById("fwfirst").value.trim(), document.getElementById("fwlast").value.trim(),
+        var first = document.getElementById("fwfirst").value.trim(), last = document.getElementById("fwlast").value.trim();
+        if (on && (first === "") && (last === ""))
+        {
+            // Plage laissée vide (carte sans adresse au départ) : plage par défaut du réseau saisi
+            var dr = app.defaultRange(ip, nm);
+            first = dr.first; last = dr.last;
+        }
+        err = app.setConfig(pos, on, first, last,
             document.getElementById("fwdns1").value.trim() || null, document.getElementById("fwdns2").value.trim() || null);
         if (err !== null)
         {
