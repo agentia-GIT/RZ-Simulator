@@ -280,8 +280,15 @@ function createIpDiv(id, pos)
         innerHTML += '<label for="publicip">' + _("Get a fictitious public IP (so that pings to Internet succeed)") + '</label></p>';
     }
     innerHTML += '<label for="ip">'+_("IP Address:")+'</label>';
-    // Hors routeur/firewall : l'adresse peut être saisie en notation CIDR (a.b.c.d/n), le masque se remplit tout seul
-    var allowCidr = (host.getType() !== "router") && (host.getType() !== "firewall");
+    // Sauf carte WAN d'un routeur : l'adresse peut être saisie en notation CIDR (a.b.c.d/n), le masque se remplit tout seul
+    var allowCidr = !isWanPort;
+    // Cartes LAN d'un routeur : case « Activer » (désactivée = pas d'adresse, carte absente du graphique)
+    var lanCard = (host.getType() === "router") && !isWanPort;
+    if (lanCard)
+    {
+        innerHTML += '<p class="ns-publicip"><input type="checkbox" id="cardon"' + (ipinfo.getIPv4() !== null ? ' checked="checked"' : '') + ' onchange="toggleCardEnabled();" />';
+        innerHTML += '<label for="cardon">' + _("Enable this card") + '</label></p>';
+    }
     innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" oninput="ipClassHint();"' + (allowCidr ? ' data-cidr="1" placeholder="192.168.1.10 ou 192.168.1.10/24"' : '') + ' /><br/>';
     innerHTML += '<div id="ipclass" class="ns-ipclass">' + escapeHTML(IPRules.describe(ip)) + '</div>';
     innerHTML += '<label for="nm">'+_("Network Mask:")+'</label>';
@@ -304,12 +311,13 @@ function createIpDiv(id, pos)
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelIpInfo();" />\
   </p>';
     // Routeur : le titre précise l'interface (WAN = case « IP publique fictive », LAN = adresse du réseau local)
-    var w = new UIWindow('divipinfo', (host.getType() === "router") ? "Edit IP Info - " + host.getConnectorDesc(pos) : 'Edit IP Info', 400, withGateway ? 230 : 180, false, 1.0);
+    var w = new UIWindow('divipinfo', (host.getType() === "router") ? "Edit IP Info - " + host.getConnectorDesc(pos) : 'Edit IP Info', 400, (withGateway ? 230 : 180) + (lanCard ? 40 : 0), false, 1.0);
     // Rendu puis état initial des champs (case « IP publique »)
     w.setContent(innerHTML);
     w.setControls(controls);
     w.render();
     if (isWanPort) { togglePublicIp(id, true); }
+    if (lanCard) { toggleCardEnabled(); }
 }
 
 // Affiche la classe / le type de l'adresse saisie et propose le masque par défaut de la classe
@@ -338,7 +346,9 @@ function editFirewallCard(id, pos)
         var cfg = app.getConfig(pos);
         var enabled = (cfg !== null) && cfg.enabled;
         var range = (ip !== "") ? app.defaultRange(ip, nm) : {first: "", last: ""};
-        html += '<label for="ip">' + _("IP Address:") + '</label><input id="ip" type="text" value="' + escapeHTML(ip) + '" oninput="ipClassHint();" /><br/>';
+        html += '<p class="ns-publicip"><input type="checkbox" id="cardon"' + (ip !== "" ? ' checked="checked"' : '') + ' onchange="toggleCardEnabled();" />';
+        html += '<label for="cardon">' + _("Enable this card") + '</label></p>';
+        html += '<label for="ip">' + _("IP Address:") + '</label><input id="ip" type="text" value="' + escapeHTML(ip) + '" oninput="ipClassHint();" data-cidr="1" placeholder="192.168.1.1 ou 192.168.1.1/24" /><br/>';
         html += '<div id="ipclass" class="ns-ipclass">' + escapeHTML(IPRules.describe(ip)) + '</div>';
         html += '<label for="nm">' + _("Network Mask:") + '</label><input id="nm" type="text" value="' + escapeHTML(nm) + '" oninput="this.setAttribute(\'data-user\', \'1\');" /><br/>';
         html += '<p class="ns-publicip"><input type="checkbox" id="fwdhcp"' + (enabled ? ' checked="checked"' : '') + ' onchange="toggleFirewallDhcp();" />';
@@ -353,11 +363,30 @@ function editFirewallCard(id, pos)
                    '<input type="button" id="cancel" value="' + _("Cancel") + '" onclick="cancelIpInfo();" /></p>';
     }
     createBkDiv();
-    var w = new UIWindow('divipinfo', "Edit IP Info - " + host.getConnectorDesc(pos), 400, 330, false, 1.0);
+    var w = new UIWindow('divipinfo', "Edit IP Info - " + host.getConnectorDesc(pos), 400, 380, false, 1.0);
     w.setContent(html);
     w.setControls(controls);
     w.render();
-    if (pos !== ROUTER_WAN) { toggleFirewallDhcp(); }
+    if (pos !== ROUTER_WAN) { toggleFirewallDhcp(); toggleCardEnabled(); }
+}
+
+// Case « Activer cette carte » : décochée, tous les champs de la carte sont grisés
+function toggleCardEnabled()
+{
+    var box = document.getElementById("cardon");
+    if (box === null) { return; }
+    var area = document.getElementById("divipinfo");
+    var inputs = (area !== null) ? area.getElementsByTagName("input") : document.getElementsByTagName("input");
+    for (var i = 0; i < inputs.length; i++)
+    {
+        if ((inputs[i].type === "text") && (inputs[i].id !== "")) { inputs[i].disabled = !box.checked; }
+    }
+    if ((document.getElementById("fwdhcp") !== null))
+    {
+        document.getElementById("fwdhcp").disabled = !box.checked;
+        if (box.checked) { toggleFirewallDhcp(); }
+    }
+    if (box.checked && (document.getElementById("ip") !== null)) { document.getElementById("ip").focus(); }
 }
 
 function toggleFirewallDhcp()
@@ -371,8 +400,27 @@ function saveFirewallCard(id, pos)
 {
     var host = network.getElement(id);
     var app = host.getApp("FirewallDHCP");
+    // Carte désactivée : adresse et serveur DHCP effacés, la carte disparaît du graphique
+    if (!document.getElementById("cardon").checked)
+    {
+        var off = host.getConnectable().getIPInfo(pos);
+        off.setIPv4(null); off.setNetmask(null); off.setStatic(false);
+        app.setConfig(pos, false, null, null, null, null);
+        cancelIpInfo();
+        return;
+    }
     var ip = document.getElementById("ip").value.trim();
     var nm = document.getElementById("nm").value.trim();
+    if (ip.indexOf("/") >= 0)
+    {
+        var cidr = parseCidr(ip);
+        if (cidr === null)
+        {
+            alert(_("Invalid CIDR notation. Use the format 192.168.1.10/24 (prefix from 0 to 32)"));
+            return;
+        }
+        ip = cidr.ip; nm = cidr.mask;
+    }
     if ((ip === "") || !isValidIPv4(ip) || !isValidIPv4(nm) || (nm === ""))
     {
         alert(_("Invalid IPv4 address. Use the format 192.168.1.10"));
@@ -477,6 +525,16 @@ function saveIpInfo(id, pos)
 {
     var host = network.getElement(id);
     
+    var cardBox = document.getElementById("cardon");
+    if ((cardBox !== null) && !cardBox.checked)
+    {
+        // Carte LAN désactivée : adresse effacée (la carte n'apparaît plus sur le graphique)
+        var offInfo = host.getConnectable().getIPInfo(pos);
+        offInfo.setIPv4(null); offInfo.setNetmask(null); offInfo.setStatic(false);
+        uimanager.getWindow("divipinfo").dispose();
+        removeBodyDiv('divbk');
+        return;
+    }
     var ipv4 = document.getElementById("ip").value.trim();
     var netmask = document.getElementById("nm").value;
     // Notation CIDR (champs qui l'acceptent) : l'adresse et le masque sont déduits de « a.b.c.d/n »
@@ -1300,6 +1358,7 @@ var Host = function(type, ports)
         {
             for (var i = 0; i < connectable.getConnectorNumber();i++)
             {
+                if (isRoutingType(type) && (i !== ROUTER_WAN) && (connectable.getIPInfo(i).getIPv4() === null)) { continue; }   // carte LAN désactivée : masquée
                 result += "\n";
                 result += this.getConnectorDesc(i);
                 result += ": ";

@@ -41,7 +41,7 @@ var LINE_SELECT_TOLERANCE = 6;
 var ROUTER_WAN = 0;
 var ROUTER_LAN = 1;
 
-// Objets qui routent entre plusieurs réseaux (le firewall : carte 0 = WAN, cartes 1 à 3 = LAN)
+// Objets qui routent entre plusieurs réseaux (le firewall : carte 0 = WAN, cartes 1 à 6 = LAN)
 function isRoutingType(t)
 {
     return (t === "router") || (t === "firewall");
@@ -151,7 +151,7 @@ function setDarkMode(on)
 var NetworkSimulator = {
   initialdata: null,
   verbose:false,
-  version: "2.5.0",
+  version: "2.6.0",
   // Dépôt GitHub utilisé par « Vérifier les mises à jour » (menu À propos).
   // Format : "https://github.com/UTILISATEUR/DEPOT". Si la valeur est vide, le bouton
   // indique simplement que le lien n'est pas configuré (aucune requête réseau).

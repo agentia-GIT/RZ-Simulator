@@ -346,11 +346,11 @@ var Network = function(imgs, context, w, h)
         return r.id;
     };
     
-    // Firewall : 4 cartes réseau indépendantes. Carte 0 = WAN (DHCP automatique, uniquement vers Internet),
-    // cartes 1 à 3 = LAN, chacune avec son propre réseau et un serveur DHCP en option. Pas de règles.
+    // Firewall : 7 cartes réseau indépendantes. Carte 0 = WAN (DHCP automatique, uniquement vers Internet),
+    // cartes 1 à 6 = LAN, chacune avec son propre réseau et un serveur DHCP en option. Pas de règles.
     this.createFirewall = function(x, y)
     {
-        var f = new Host("firewall", 4);
+        var f = new Host("firewall", 7);
         f.getDrawable().setPosition(x, y);
         f.getDrawable().setImage(images[IMAGE_FIREWALL]);
         // Cartes LAN 1..3 : aucun préréglage d'adresse (à configurer par l'utilisateur)
@@ -908,7 +908,7 @@ var Network = function(imgs, context, w, h)
                     }
                 }
             }
-            var element = new Host(e.type, e.ports ? e.ports : (e.type === "router" ? 2 : (e.type === "firewall" ? 4 : 1)));
+            var element = new Host(e.type, e.ports ? e.ports : (e.type === "router" ? 2 : (e.type === "firewall" ? 7 : 1)));
             element.load(e);
             elements[element.id] = element;
             created.push(element);
@@ -1800,7 +1800,7 @@ var Network = function(imgs, context, w, h)
             }
             else if (data.elements[i].type === "firewall")
             {
-                ports = 4;
+                ports = 7;
             }
             element = new Host(data.elements[i].type, ports);
             element.load(data.elements[i]);

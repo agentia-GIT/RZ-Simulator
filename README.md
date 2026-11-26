@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.6.0 — firewall 6 LAN, CIDR routeur/firewall, cartes activables
+
+CIDR sur les LAN du routeur et du firewall ; firewall à 6 interfaces LAN ; case « Activer cette carte » : seules les IP LAN activées sont visibles sur le graphique.
+
 ## Version 2.5.0 — notation CIDR
 
 Adresse IP saisissable en `a.b.c.d/n` avec remplissage automatique du masque.

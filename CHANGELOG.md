@@ -4,6 +4,11 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.6.0
+- **Notation CIDR** étendue aux cartes **LAN du routeur** et à toutes les cartes **LAN du firewall** (masque rempli automatiquement ; la carte WAN du routeur reste sans CIDR).
+- **Firewall à 6 interfaces LAN** (WAN + LAN 1 à LAN 6). Les anciennes sauvegardes à 4 cartes se rechargent telles quelles.
+- **Case « Activer cette carte »** sur chaque carte LAN du firewall et sur le LAN du routeur : décochée, les champs sont grisés, l'adresse (et le serveur DHCP du firewall) est effacée et la carte **n'apparaît plus sur le graphique** ; seules les adresses LAN activées sont affichées. Une carte activée exige une adresse.
+
 ## 2.5.0
 - **Notation CIDR** dans le champ « Adresse IP » des objets (hors cartes WAN, routeurs et firewall) : saisir `192.168.1.10/24` remplit automatiquement le masque (255.255.255.0) et affiche la classe et le préfixe ; l'adresse et le masque sont enregistrés séparément. Préfixe de 0 à 32 ; notation invalide refusée ; les règles IP restent appliquées. La saisie classique est inchangée.
 
