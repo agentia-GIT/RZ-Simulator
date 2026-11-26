@@ -29,6 +29,7 @@ var fr_FR = {
     "Please choose a file first.": "Veuillez d'abord choisir un fichier.",
     "The file could not be loaded: ": "Le fichier n'a pas pu être chargé : ",
     "Invalid IPv4 address. Use the format 192.168.1.10": "Adresse IPv4 invalide. Utilisez le format 192.168.1.10",
+    "Invalid CIDR notation. Use the format 192.168.1.10/24 (prefix from 0 to 32)": "Notation CIDR invalide. Utilisez le format 192.168.1.10/24 (préfixe de 0 à 32)",
     "Do you really want to delete the selected element?": "Voulez-vous vraiment supprimer l'élément sélectionné ?",
     "Do you really want to delete the selected link?": "Voulez-vous vraiment supprimer le lien sélectionné ?",
 

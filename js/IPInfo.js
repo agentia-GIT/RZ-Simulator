@@ -11,6 +11,18 @@
  * 
  */
 
+// Notation CIDR « a.b.c.d/n » : renvoie {ip, mask, prefix} ou null si le texte n'est pas une notation CIDR valide (n de 0 à 32)
+function parseCidr(text)
+{
+    if (typeof text !== "string") { return null; }
+    var m = /^\s*([0-9.]+)\s*\/\s*(\d{1,2})\s*$/.exec(text);
+    if (m === null) { return null; }
+    var n = parseInt(m[2], 10);
+    if ((n > 32) || !isValidIPv4(m[1])) { return null; }
+    var bits = (n === 0) ? 0 : ((0xFFFFFFFF << (32 - n)) >>> 0);
+    return {ip: m[1], mask: ipIntToString(bits), prefix: n};
+}
+
 // Valide une adresse IPv4 (quatre nombres décimaux de 0 à 255).
 // null est accepté volontairement : il signifie « pas d'adresse ».
 function isValidIPv4(ipv4) 

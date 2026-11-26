@@ -280,7 +280,9 @@ function createIpDiv(id, pos)
         innerHTML += '<label for="publicip">' + _("Get a fictitious public IP (so that pings to Internet succeed)") + '</label></p>';
     }
     innerHTML += '<label for="ip">'+_("IP Address:")+'</label>';
-    innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" oninput="ipClassHint();" /><br/>';
+    // Hors routeur/firewall : l'adresse peut être saisie en notation CIDR (a.b.c.d/n), le masque se remplit tout seul
+    var allowCidr = (host.getType() !== "router") && (host.getType() !== "firewall");
+    innerHTML += '<input id="ip" type="text" value="'+ escapeHTML(ip) +'" oninput="ipClassHint();"' + (allowCidr ? ' data-cidr="1" placeholder="192.168.1.10 ou 192.168.1.10/24"' : '') + ' /><br/>';
     innerHTML += '<div id="ipclass" class="ns-ipclass">' + escapeHTML(IPRules.describe(ip)) + '</div>';
     innerHTML += '<label for="nm">'+_("Network Mask:")+'</label>';
     innerHTML += '<input id="nm" type="text" value="'+ escapeHTML(nm) +'" oninput="this.setAttribute(\'data-user\', \'1\');" /><br/>';
@@ -421,6 +423,18 @@ function ipClassHint()
     var ipf = document.getElementById("ip"), hint = document.getElementById("ipclass"), nm = document.getElementById("nm");
     if ((ipf === null) || (hint === null)) { return; }
     var v = ipf.value.trim();
+    // Notation CIDR : remplit automatiquement le masque correspondant
+    if ((ipf.getAttribute("data-cidr") === "1") && (v.indexOf("/") >= 0))
+    {
+        var c = parseCidr(v);
+        if (c !== null)
+        {
+            if (nm !== null) { nm.value = c.mask; nm.setAttribute("data-user", "1"); }
+            hint.textContent = IPRules.describe(c.ip) + " · /" + c.prefix + " = " + c.mask;
+        }
+        else { hint.textContent = ""; }
+        return;
+    }
     var ok = (v !== "") && isValidIPv4(v);
     hint.textContent = ok ? IPRules.describe(v) : "";
     if (ok && (nm !== null) && (nm.getAttribute("data-user") !== "1"))
@@ -463,8 +477,23 @@ function saveIpInfo(id, pos)
 {
     var host = network.getElement(id);
     
-    var ipv4 = document.getElementById("ip").value;
+    var ipv4 = document.getElementById("ip").value.trim();
     var netmask = document.getElementById("nm").value;
+    // Notation CIDR (champs qui l'acceptent) : l'adresse et le masque sont déduits de « a.b.c.d/n »
+    if (document.getElementById("ip").getAttribute("data-cidr") === "1")
+    {
+        if (ipv4.indexOf("/") >= 0)
+        {
+            var cidr = parseCidr(ipv4);
+            if (cidr === null)
+            {
+                alert(_("Invalid CIDR notation. Use the format 192.168.1.10/24 (prefix from 0 to 32)"));
+                return;
+            }
+            ipv4 = cidr.ip;
+            netmask = cidr.mask;
+        }
+    }
     var gwfield = document.getElementById("gw");
     var gateway = (gwfield !== null) ? gwfield.value : null;
     var dns1 = document.getElementById("dns1").value;

@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.5.0 — notation CIDR
+
+Adresse IP saisissable en `a.b.c.d/n` avec remplissage automatique du masque.
+
 ## Version 2.4.1 — firewall : cartes LAN vides
 
 Les cartes LAN du firewall n'ont plus d'adresse préréglée.

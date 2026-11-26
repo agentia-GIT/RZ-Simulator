@@ -118,6 +118,7 @@ var es_ES ={
     "Please choose a file first.":"Elige primero un fichero.",
     "The file could not be loaded: ":"No se pudo cargar el fichero: ",
     "Invalid IPv4 address. Use the format 192.168.1.10":"Dirección IPv4 no válida. Usa el formato 192.168.1.10",
+    "Invalid CIDR notation. Use the format 192.168.1.10/24 (prefix from 0 to 32)": "Notación CIDR no válida. Usa el formato 192.168.1.10/24 (prefijo de 0 a 32)",
     "Do you really want to delete the selected element?":"¿Seguro que quieres eliminar el elemento seleccionado?",
     "Do you really want to delete the selected link?":"¿Seguro que quieres eliminar el enlace seleccionado?",
 
