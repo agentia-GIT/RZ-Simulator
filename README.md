@@ -1,5 +1,9 @@
 # Network Simulator (Education Network Simulator)
 
+## Version 2.4.0 — objet Firewall
+
+Firewall à 4 cartes indépendantes (WAN automatique vers Internet uniquement, 3 LAN chacun avec son réseau et un serveur DHCP optionnel), réseaux distincts imposés, sans règles : le ping confirme la connectivité (LAN ou Internet).
+
 ## Version 2.3.0 — règles IP, IP publique fictive, pastilles, couleurs de liens
 
 Classes IP / localhost / APIPA, case « IP publique fictive » sur le WAN des routeurs, pastilles verte/rouge de résultat de ping sur tous les objets, liens colorés (Wi-Fi jaune, LAN vert, WAN orange), menu moderne grisé au repos, code épuré.

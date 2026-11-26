@@ -4,6 +4,14 @@ La version (`NetworkSimulator.version` dans `js/Globals.js` et `package.json`) e
 modification ; le bouton **À propos → Vérifier les mises à jour** la compare à la dernière *release* du dépôt
 https://github.com/agentia-GIT/RZ-Simulator.
 
+## 2.4.0
+- **Nouvel objet Firewall** (menu « Ajouter », icône pare-feu) : 4 cartes réseau indépendantes — **WAN**, **LAN 1**, **LAN 2**, **LAN 3**. Pas de gestion de règles ; le ping sert de confirmation (vers les 3 cartes LAN ou vers Internet), avec pastilles verte/rouge.
+- **Carte WAN** : liable uniquement à la zone Internet (refus explicite sinon, et la zone Internet n'accepte que la carte WAN du firewall ou un routeur). Adressage automatique « DHCP » simulé : IP publique fictive, masque et passerelle attribués à la connexion, retirés à la déconnexion ; fenêtre en lecture seule.
+- **Cartes LAN** : chaque carte a son propre adressage (préréglé 192.168.1/2/3.1) et un **serveur DHCP en option** (plage par défaut .100–.200, DNS 1/2) ; les clients reçoivent une passerelle = IP de la carte d'arrivée.
+- **Réseaux distincts imposés** : deux cartes ne peuvent pas être dans le même réseau (chevauchement refusé avec message explicite).
+- Le firewall route entre ses cartes et fait du NAT LAN → WAN. Sauvegarde/chargement complets.
+- 2.3.1 : titres de fenêtre « Modifier les infos IP - WAN/LAN » sur les routeurs. Délai APIPA du client DHCP porté à 10 s.
+
 ## 2.3.0
 - **Règles d'adressage IP** (fenêtre « Modifier les infos IP ») : classes A–E affichées sous l'adresse (avec privée/publique) et masque de la classe proposé ; refus de localhost 127.x.x.x, des classes D/E (multidiffusion/réservée), de 0.x.x.x, d'un masque non contigu, de l'adresse réseau et de l'adresse de diffusion du sous-réseau ; APIPA 169.254.x.y exigeant le masque 255.255.0.0 et aucune passerelle ; passerelle hors réseau signalée (confirmation).
 - **Localhost** : `ping localhost`, `127.x.x.x` ou sa propre adresse répondent localement (pastille verte). Les adresses localhost, APIPA, multidiffusion et 0.x.x.x ne sont jamais routées par un routeur.

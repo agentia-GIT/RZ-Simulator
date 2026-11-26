@@ -349,6 +349,7 @@ var UIManager = function()
         subSwitch.addEntry("img/v3i/switch.svg", "Add 48-port switch", 'newElement("switch48");', false, "switch48");
         var subRouter = library.addSubSection("Routers", "img/v3i/router2.svg");
         subRouter.addEntry("img/v3i/router2.svg", "Add router", 'newElement("router");', false, "router");
+        subRouter.addEntry("img/v3i/firewall.svg", "Add firewall", 'newElement("firewall");', false, "firewall");
         var subWifi = library.addSubSection("Wi-Fi", "img/v3i/accesspoint.svg");
         subWifi.addEntry("img/v3i/accesspoint.svg", "Add Wi-Fi access point", 'newElement("accesspoint");', false, "accesspoint");
         var subPrinter = library.addSubSection("Printers", "img/v3i/printer.svg");

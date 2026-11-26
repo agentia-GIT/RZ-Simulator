@@ -33,12 +33,19 @@ var IMAGE_ACCESSPOINT = 11;
 var IMAGE_ENVELOPEPRINT = 12;
 var IMAGE_LAPTOP = 13;
 var IMAGE_CLOUD = 14;
+var IMAGE_FIREWALL = 15;
 
 var REFRESH_INTERVAL = 1000/60; // pas fixe de la simulation (ms)
 var LINE_SELECT_TOLERANCE = 6;
 
 var ROUTER_WAN = 0;
 var ROUTER_LAN = 1;
+
+// Objets qui routent entre plusieurs réseaux (le firewall : carte 0 = WAN, cartes 1 à 3 = LAN)
+function isRoutingType(t)
+{
+    return (t === "router") || (t === "firewall");
+}
 
 var DEBUG = false;
 
@@ -144,7 +151,7 @@ function setDarkMode(on)
 var NetworkSimulator = {
   initialdata: null,
   verbose:false,
-  version: "2.3.0",
+  version: "2.4.0",
   // Dépôt GitHub utilisé par « Vérifier les mises à jour » (menu À propos).
   // Format : "https://github.com/UTILISATEUR/DEPOT". Si la valeur est vide, le bouton
   // indique simplement que le lien n'est pas configuré (aucune requête réseau).

@@ -170,6 +170,9 @@ function newElement(type, pos)
         case "router":
             id = network.createRouter(p.x, p.y);
             break;
+        case "firewall":
+            id = network.createFirewall(p.x, p.y);
+            break;
         case "printer":
             id = network.createPrinter(p.x, p.y);
             break;

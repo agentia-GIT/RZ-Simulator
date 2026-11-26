@@ -23,7 +23,7 @@ var DHCPClient = function(ifacepos)
     var ifacepos = ifacepos;
     var menu = null;
     var apipaTimer = null;
-    var APIPA_DELAY_MS = 6000;
+    var APIPA_DELAY_MS = 10000;
     
     this.save = function() 
     {

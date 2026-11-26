@@ -154,7 +154,15 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
             message.decreaseTTL();
             if (message.getDstPort() in apptable)
             {
-                apptable[message.getDstPort()].app.receiveMessage(message);
+                var target = apptable[message.getDstPort()].app;
+                if (typeof target.receiveFrom === "function")
+                {
+                    target.receiveFrom(message, connector);   // application multi-cartes (firewall)
+                }
+                else
+                {
+                    target.receiveMessage(message);
+                }
                 if (!apptable[message.getDstPort()].fixed)
                 {
                     delete apptable[message.getDstPort()];
@@ -243,7 +251,7 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
             message.decreaseTTL();
             // Un routeur qui ne sait pas joindre un site Internet déclaré (pas d'adresse côté WAN, zone non reliée…) : échec visible
             var icmpcmd = message.getData().command;
-            if (!myip && (connectable.getOwner().getType() === "router") && ((icmpcmd === "ping") || (icmpcmd === "traceroute")))
+            if (!myip && isRoutingType(connectable.getOwner().getType()) && ((icmpcmd === "ping") || (icmpcmd === "traceroute")))
             {
                 // Un routeur ne route jamais localhost, APIPA, multidiffusion ni 0.x.x.x
                 if (!IPRules.isRoutable(message.getDestinationIP()))
@@ -251,7 +259,7 @@ var TrafficManager = function(connectable, limitbroadcast, performNAT)
                     return;
                 }
             }
-            if (!myip && (connectable.getOwner().getType() === "router") && ((icmpcmd === "ping") || (icmpcmd === "traceroute")) &&
+            if (!myip && isRoutingType(connectable.getOwner().getType()) && ((icmpcmd === "ping") || (icmpcmd === "traceroute")) &&
                 (connectable.getDstMAC(message.getDestinationIP()) === null))
             {
                 network.markPing(message.getDestinationIP(), false, null);

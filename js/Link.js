@@ -267,7 +267,7 @@ var Link = function(c1, c2)
         function wanEnd(c, conn)
         {
             var o = c.getOwner();
-            return (o.getType() === "internet") || ((o.getType() === "router") && (c.getConnectorPos(conn) === ROUTER_WAN));
+            return (o.getType() === "internet") || (isRoutingType(o.getType()) && (c.getConnectorPos(conn) === ROUTER_WAN));
         }
         return wanEnd(a, connector1) || wanEnd(b, connector2);
     }

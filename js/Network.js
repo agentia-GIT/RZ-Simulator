@@ -346,6 +346,46 @@ var Network = function(imgs, context, w, h)
         return r.id;
     };
     
+    // Firewall : 4 cartes réseau indépendantes. Carte 0 = WAN (DHCP automatique, uniquement vers Internet),
+    // cartes 1 à 3 = LAN, chacune avec son propre réseau et un serveur DHCP en option. Pas de règles.
+    this.createFirewall = function(x, y)
+    {
+        var f = new Host("firewall", 4);
+        f.getDrawable().setPosition(x, y);
+        f.getDrawable().setImage(images[IMAGE_FIREWALL]);
+        for (var i = 1; i <= 3; i++)
+        {
+            var info = f.getConnectable().getIPInfo(i);
+            info.setIPv4("192.168." + i + ".1");
+            info.setNetmask("255.255.255.0");
+            info.setStatic(true);
+        }
+        f.addApp(new FirewallDHCP(0), 67, true);
+        elements[f.id] = f;
+
+        return f.id;
+    };
+
+    // Carte WAN d'un firewall : adresse publique fictive obtenue « en DHCP » dès qu'elle est reliée à Internet
+    this.refreshFirewallWans = function()
+    {
+        var keys = Object.keys(elements);
+        for (var i = 0; i < keys.length; i++)
+        {
+            var h = elements[keys[i]];
+            if (h.getType() !== "firewall") { continue; }
+            var peer = h.getConnectable().getConnector(ROUTER_WAN).getConnectedConnector();
+            if ((peer !== null) && (peer.getConnectable().getOwner().getType() === "internet"))
+            {
+                h.leaseWAN();
+            }
+            else
+            {
+                h.releaseWAN();
+            }
+        }
+    };
+
     this.createPrinter = function(x, y) 
     {
         var c = new Host("printer", 1);
@@ -394,15 +434,26 @@ var Network = function(imgs, context, w, h)
         var w1 = h1.isWirelessPort(conn1.getConnectable().getConnectorPos(conn1));
         var w2 = h2.isWirelessPort(conn2.getConnectable().getConnectorPos(conn2));
         
-        // Zone Internet : uniquement reliée à des routeurs
+        // Zone Internet : uniquement reliée à des routeurs ou à la carte WAN d'un firewall
         if ((h1.getType() === "internet") || (h2.getType() === "internet"))
         {
             var other = (h1.getType() === "internet") ? h2 : h1;
-            if (other.getType() !== "router")
+            var otherConn = (h1.getType() === "internet") ? conn2 : conn1;
+            if (!isRoutingType(other.getType()))
             {
                 return _("The Internet zone can only be linked to routers.");
             }
+            if ((other.getType() === "firewall") && (otherConn.getConnectable().getConnectorPos(otherConn) !== ROUTER_WAN))
+            {
+                return _("Only the WAN card of a firewall can be linked to the Internet zone.");
+            }
             return null;
+        }
+        // La carte WAN d'un firewall ne se relie qu'à Internet
+        if (((h1.getType() === "firewall") && (conn1.getConnectable().getConnectorPos(conn1) === ROUTER_WAN)) ||
+            ((h2.getType() === "firewall") && (conn2.getConnectable().getConnectorPos(conn2) === ROUTER_WAN)))
+        {
+            return _("The WAN card of a firewall can only be linked to the Internet zone.");
         }
         
         if (!w1 && !w2) 
@@ -529,6 +580,7 @@ var Network = function(imgs, context, w, h)
             success = links.length;
             ensureCloudPort(element1);
             ensureCloudPort(element2);
+            _self.refreshFirewallWans();
         }
         
         return success;
@@ -583,6 +635,7 @@ var Network = function(imgs, context, w, h)
             links.splice(pos, 1);
         }
         link.dispose();
+        _self.refreshFirewallWans();
     }
     
     function deleteElement(element) 
@@ -861,7 +914,7 @@ var Network = function(imgs, context, w, h)
                     }
                 }
             }
-            var element = new Host(e.type, e.ports ? e.ports : (e.type === "router" ? 2 : 1));
+            var element = new Host(e.type, e.ports ? e.ports : (e.type === "router" ? 2 : (e.type === "firewall" ? 4 : 1)));
             element.load(e);
             elements[element.id] = element;
             created.push(element);
@@ -1730,6 +1783,7 @@ var Network = function(imgs, context, w, h)
             }
         }
         // Rien ne doit rester caché sous l'en-tête
+        _self.refreshFirewallWans();
         _self.fitToWorkArea();
     };
     
@@ -1749,6 +1803,10 @@ var Network = function(imgs, context, w, h)
             else if (data.elements[i].type === "router") 
             {
                 ports = 2;
+            }
+            else if (data.elements[i].type === "firewall")
+            {
+                ports = 4;
             }
             element = new Host(data.elements[i].type, ports);
             element.load(data.elements[i]);

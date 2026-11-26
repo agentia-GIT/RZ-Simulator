@@ -244,6 +244,11 @@ function saveNATConfig(id, uitableid)
 
 function editIpInfo(id, pos) 
 {
+    if (network.getElement(id).getType() === "firewall")
+    {
+        editFirewallCard(id, pos);
+        return;
+    }
     createBkDiv();
     createIpDiv(id, pos);
 }
@@ -296,7 +301,8 @@ function createIpDiv(id, pos)
   <input type="button" id="upload" value="'+_("Save")+'" onclick="saveIpInfo('+id+','+pos+');" />\
   <input type="button" id="cancel" value="'+_("Cancel")+'" onclick="cancelIpInfo();" />\
   </p>';
-    var w = new UIWindow('divipinfo', 'Edit IP Info', 400, withGateway ? 230 : 180, false, 1.0);
+    // Routeur : le titre précise l'interface (WAN = case « IP publique fictive », LAN = adresse du réseau local)
+    var w = new UIWindow('divipinfo', (host.getType() === "router") ? "Edit IP Info - " + host.getConnectorDesc(pos) : 'Edit IP Info', 400, withGateway ? 230 : 180, false, 1.0);
     // Rendu puis état initial des champs (case « IP publique »)
     w.setContent(innerHTML);
     w.setControls(controls);
@@ -305,6 +311,105 @@ function createIpDiv(id, pos)
 }
 
 // Affiche la classe / le type de l'adresse saisie et propose le masque par défaut de la classe
+// Firewall : configuration d'une carte (WAN en lecture seule / LAN : adresse + serveur DHCP en option)
+function editFirewallCard(id, pos)
+{
+    var host = network.getElement(id);
+    var info = host.getConnectable().getIPInfo(pos);
+    var app = host.getApp("FirewallDHCP");
+    var html = "";
+    var controls;
+    if (pos === ROUTER_WAN)
+    {
+        var gw = host.getConnectable().getGatewayManager().getDefaultGateway();
+        html += "<p><b>" + escapeHTML(_("DHCP (automatic)")) + "</b></p>";
+        html += "<label>" + _("IP Address:") + "</label><input type='text' disabled='disabled' value='" + escapeHTML(info.getIPv4() === null ? "-" : info.getIPv4()) + "' /><br/>";
+        html += "<label>" + _("Network Mask:") + "</label><input type='text' disabled='disabled' value='" + escapeHTML(info.getNetmask() === null ? "-" : info.getNetmask()) + "' /><br/>";
+        html += "<label>" + _("Default gateway:") + "</label><input type='text' disabled='disabled' value='" + escapeHTML(gw === null ? "-" : gw) + "' /><br/>";
+        html += "<p class='ns-ipclass'>" + escapeHTML(info.getIPv4() === null ? _("Link the WAN card to the Internet zone to get an address.") : IPRules.describe(info.getIPv4())) + "</p>";
+        controls = '<p><input type="button" id="cancel" value="' + _("Exit") + '" onclick="cancelIpInfo();" /></p>';
+    }
+    else
+    {
+        var ip = (info.getIPv4() === null) ? "" : info.getIPv4();
+        var nm = (info.getNetmask() === null) ? "255.255.255.0" : info.getNetmask();
+        var cfg = app.getConfig(pos);
+        var enabled = (cfg !== null) && cfg.enabled;
+        var range = (ip !== "") ? app.defaultRange(ip, nm) : {first: "", last: ""};
+        html += '<label for="ip">' + _("IP Address:") + '</label><input id="ip" type="text" value="' + escapeHTML(ip) + '" oninput="ipClassHint();" /><br/>';
+        html += '<div id="ipclass" class="ns-ipclass">' + escapeHTML(IPRules.describe(ip)) + '</div>';
+        html += '<label for="nm">' + _("Network Mask:") + '</label><input id="nm" type="text" value="' + escapeHTML(nm) + '" oninput="this.setAttribute(\'data-user\', \'1\');" /><br/>';
+        html += '<p class="ns-publicip"><input type="checkbox" id="fwdhcp"' + (enabled ? ' checked="checked"' : '') + ' onchange="toggleFirewallDhcp();" />';
+        html += '<label for="fwdhcp">' + _("DHCP server on this card") + '</label></p>';
+        html += '<div id="fwdhcpfields">';
+        html += '<label for="fwfirst">' + _("First address:") + '</label><input id="fwfirst" type="text" value="' + escapeHTML(enabled ? cfg.first : range.first) + '" /><br/>';
+        html += '<label for="fwlast">' + _("Last address:") + '</label><input id="fwlast" type="text" value="' + escapeHTML(enabled ? cfg.last : range.last) + '" /><br/>';
+        html += '<label for="fwdns1">' + _("DNS 1:") + '</label><input id="fwdns1" type="text" value="' + escapeHTML(enabled && cfg.dns1 ? cfg.dns1 : "") + '" /><br/>';
+        html += '<label for="fwdns2">' + _("DNS 2:") + '</label><input id="fwdns2" type="text" value="' + escapeHTML(enabled && cfg.dns2 ? cfg.dns2 : "") + '" /><br/>';
+        html += '</div>';
+        controls = '<p><input type="button" id="upload" value="' + _("Save") + '" onclick="saveFirewallCard(' + id + ',' + pos + ');" />' +
+                   '<input type="button" id="cancel" value="' + _("Cancel") + '" onclick="cancelIpInfo();" /></p>';
+    }
+    createBkDiv();
+    var w = new UIWindow('divipinfo', "Edit IP Info - " + host.getConnectorDesc(pos), 400, 330, false, 1.0);
+    w.setContent(html);
+    w.setControls(controls);
+    w.render();
+    if (pos !== ROUTER_WAN) { toggleFirewallDhcp(); }
+}
+
+function toggleFirewallDhcp()
+{
+    var on = document.getElementById("fwdhcp").checked;
+    var fields = document.getElementById("fwdhcpfields").getElementsByTagName("input");
+    for (var i = 0; i < fields.length; i++) { fields[i].disabled = !on; }
+}
+
+function saveFirewallCard(id, pos)
+{
+    var host = network.getElement(id);
+    var app = host.getApp("FirewallDHCP");
+    var ip = document.getElementById("ip").value.trim();
+    var nm = document.getElementById("nm").value.trim();
+    if ((ip === "") || !isValidIPv4(ip) || !isValidIPv4(nm) || (nm === ""))
+    {
+        alert(_("Invalid IPv4 address. Use the format 192.168.1.10"));
+        return;
+    }
+    var err = IPRules.validateInterface(ip, nm, null);
+    if (err === null)
+    {
+        var clash = host.networkConflict(pos, ip, nm);
+        if (clash >= 0)
+        {
+            err = _("Each card of the firewall needs its own network: this one overlaps the network of ") + host.getConnectorDesc(clash) + ".";
+        }
+    }
+    if (err === null)
+    {
+        var wasEnabled = app.isEnabled(pos);
+        var on = document.getElementById("fwdhcp").checked;
+        var oldIp = host.getConnectable().getIPInfo(pos).getIPv4(), oldNm = host.getConnectable().getIPInfo(pos).getNetmask();
+        var info = host.getConnectable().getIPInfo(pos);
+        info.setIPv4(ip); info.setNetmask(nm); info.setStatic(true);
+        err = app.setConfig(pos, on,
+            document.getElementById("fwfirst").value.trim(), document.getElementById("fwlast").value.trim(),
+            document.getElementById("fwdns1").value.trim() || null, document.getElementById("fwdns2").value.trim() || null);
+        if (err !== null)
+        {
+            // Annule la modification d'adresse si le serveur DHCP est incohérent
+            info.setIPv4(oldIp); info.setNetmask(oldNm);
+            if (oldIp === null) { info.setStatic(false); }
+        }
+    }
+    if (err !== null)
+    {
+        alert(err);
+        return;
+    }
+    cancelIpInfo();
+}
+
 function ipClassHint()
 {
     var ipf = document.getElementById("ip"), hint = document.getElementById("ipclass"), nm = document.getElementById("nm");
@@ -590,6 +695,9 @@ var Host = function(type, ports)
             case "router":
                 drawable.setImage(network.getImages()[IMAGE_ROUTER]);
                 break;
+            case "firewall":
+                drawable.setImage(network.getImages()[IMAGE_FIREWALL]);
+                break;
             case "switch":
                 drawable.setImage(network.getImages()[IMAGE_SWITCH]);
                 break;
@@ -665,6 +773,7 @@ var Host = function(type, ports)
         switch (type) 
         {
             case "router":
+            case "firewall":
                 connectable = new Connectable(_self, MACMODE_UNIQUE, IPMODE_UNIQUE, true, true);
                 break;
             case "switch":
@@ -745,6 +854,10 @@ var Host = function(type, ports)
         if (type === "router") 
         {
             result = (i === ROUTER_WAN) ? "WAN" : "LAN";
+        }
+        else if (type === "firewall")
+        {
+            result = (i === ROUTER_WAN) ? "WAN" : "LAN " + i;
         }
         else if (type === "accesspoint")
         {
@@ -831,7 +944,7 @@ var Host = function(type, ports)
         if (connectable.getIpMode() !== IPMODE_NOIP) 
         {
             menu.addEntry("img/v3i/inspect.svg", "Network diagnostics", "networkDiagnostics(" + _self.id + ");");
-            if (!_self.hasGatewayInIpInfo())
+            if (!_self.hasGatewayInIpInfo() && (type !== "firewall"))
             {
                 // Routeurs, imprimantes, bornes : routes statiques. Les postes règlent leur passerelle dans les infos IP.
                 menu.addEntry("img/v3i/edit.svg", "Edit Gateways", "editGateways(" + _self.id + ");");
@@ -941,6 +1054,47 @@ var Host = function(type, ports)
     this.hasPublicIP = function() { return publicIP; };
     this.setPublicIP = function(v) { publicIP = (v === true); };
 
+    // Firewall : un réseau de ses cartes ne doit pas chevaucher celui d'une autre carte
+    this.networkConflict = function(pos, ip, mask)
+    {
+        var m1 = ipStringToInt(mask) >>> 0, a1 = ipStringToInt(ip) >>> 0;
+        for (var k = 0; k < connectable.getConnectorNumber(); k++)
+        {
+            var info = connectable.getIPInfo(k);
+            if ((k === pos) || (info.getIPv4() === null) || (info.getNetmask() === null)) { continue; }
+            var m2 = ipStringToInt(info.getNetmask()) >>> 0, a2 = ipStringToInt(info.getIPv4()) >>> 0;
+            var common = (m1 & m2) >>> 0;     // le masque le moins précis décide du chevauchement
+            if (((a1 & common) >>> 0) === ((a2 & common) >>> 0))
+            {
+                return k;
+            }
+        }
+        return -1;
+    };
+
+    // Firewall, carte WAN : bail DHCP fictif (adresse publique, masque, passerelle) fourni par la zone Internet
+    this.leaseWAN = function()
+    {
+        var info = connectable.getIPInfo(ROUTER_WAN);
+        if ((info.getIPv4() !== null) && !info.getStatic()) { return; }
+        var cfg = _self.fictivePublicConfig();
+        info.setIPv4(cfg.ip);
+        info.setNetmask(cfg.mask);
+        info.setStatic(false);
+        connectable.getGatewayManager().setDefaultGateway(cfg.gateway);
+    };
+
+    this.releaseWAN = function()
+    {
+        var info = connectable.getIPInfo(ROUTER_WAN);
+        if ((info.getIPv4() !== null) && !info.getStatic())
+        {
+            info.setIPv4(null);
+            info.setNetmask(null);
+            connectable.getGatewayManager().setDefaultGateway(null);
+        }
+    };
+
     // Adresse publique fictive propre à ce routeur (stable, jamais utilisée par un autre routeur)
     this.fictivePublicConfig = function()
     {
@@ -950,7 +1104,7 @@ var Host = function(type, ports)
         {
             var a = firsts[n % firsts.length], b = 1 + ((n * 37) % 250), c = 1 + ((n * 91) % 250);
             var ip = a + "." + b + "." + c + ".2";
-            if (network.isIPInUse(ip, _self) === false)
+            if ((network.isIPInUse(ip, _self) === false) && ((type !== "firewall") || (_self.networkConflict(ROUTER_WAN, ip, "255.255.255.0") < 0)))
             {
                 return {ip: ip, mask: "255.255.255.0", gateway: a + "." + b + "." + c + ".1"};
             }
@@ -1190,6 +1344,7 @@ Host.getApplicationConstructor = function(name)
     {
         case "DHCPClient": return DHCPClient;
         case "DHCPServer": return DHCPServer;
+        case "FirewallDHCP": return FirewallDHCP;
         case "DNSClient": return DNSClient;
         case "DNSServer": return DNSServer;
         case "HTTPClient": return HTTPClient;
